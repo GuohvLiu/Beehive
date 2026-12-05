@@ -1,0 +1,92 @@
+import { CODES, NETWORK_ERROR } from './client'
+
+// 码到词条的单一映射：页面拿到 ApiError 只问这里，不各自写 switch，也不显示后端 message
+export function errorMessageKey(code: number): string {
+  switch (code) {
+    case NETWORK_ERROR:
+      return 'errors.network'
+    case CODES.badRequest:
+      return 'errors.badRequest'
+    case CODES.invalidCredentials:
+      return 'auth.error.invalidCredentials'
+    case CODES.tooManyAttempts:
+      return 'auth.error.tooManyAttempts'
+    case CODES.accountDisabled:
+      return 'auth.error.accountDisabled'
+    case CODES.unauthenticated:
+      return 'errors.unauthenticated'
+    case CODES.forbidden:
+      return 'errors.forbidden'
+    case CODES.notFound:
+      return 'errors.notFound'
+    case CODES.projectNotFound:
+      return 'projects.error.notFound'
+    case CODES.projectNameInvalid:
+      return 'projects.error.name'
+    case CODES.projectSlugInvalid:
+      return 'projects.error.slug'
+    case CODES.projectSlugDuplicated:
+      return 'projects.error.slugDuplicated'
+    case CODES.projectDescriptionInvalid:
+      return 'projects.error.description'
+    case CODES.projectFeatureInvalid:
+      return 'projects.error.feature'
+    case CODES.projectHasLicenses:
+      return 'projects.error.hasLicenses'
+    case CODES.licenseProjectNotFound:
+      return 'licenses.error.projectNotFound'
+    case CODES.licenseProjectArchived:
+      return 'licenses.error.projectArchived'
+    case CODES.licenseNotFound:
+      return 'licenses.error.notFound'
+    case CODES.licenseAlreadyRevoked:
+      return 'licenses.error.alreadyRevoked'
+    case CODES.licenseMachineInvalid:
+      return 'licenses.error.machine'
+    case CODES.licenseCustomerInvalid:
+      return 'licenses.error.customer'
+    case CODES.licenseFeatureInvalid:
+      return 'licenses.error.feature'
+    case CODES.licenseMaxUsersInvalid:
+      return 'licenses.error.maxUsers'
+    case CODES.licenseMaxDevicesInvalid:
+      return 'licenses.error.maxDevices'
+    case CODES.licenseExpiresAtInvalid:
+      return 'licenses.error.expiresAt'
+    case CODES.licenseRevokeReasonInvalid:
+      return 'licenses.error.revokeReason'
+    case CODES.licenseKeyUnavailable:
+    case CODES.licenseKeyMismatch:
+      return 'licenses.error.key'
+    case CODES.backupInvalid:
+      return 'backup.error.invalid'
+    case CODES.backupVersionUnsupported:
+      return 'backup.error.version'
+    case CODES.backupSlugConflict:
+      return 'backup.error.slugConflict'
+    case CODES.userUsernameInvalid:
+      return 'users.error.username'
+    case CODES.userPasswordInvalid:
+      return 'users.error.password'
+    case CODES.userUsernameDuplicated:
+      return 'users.error.duplicate'
+    case CODES.userCurrentPasswordInvalid:
+      return 'password.error.current'
+    case CODES.userPasswordUnchanged:
+      return 'password.error.same'
+    case CODES.userNotFound:
+      return 'accounts.error.notFound'
+    case CODES.userProtected:
+      return 'accounts.error.protected'
+    case CODES.userStatusUnchanged:
+      return 'accounts.error.unchanged'
+    case CODES.backupRunFailed:
+      return 'ops.error.backup'
+    case CODES.databaseUnavailable:
+      return 'errors.database'
+    case CODES.internalError:
+      return 'errors.internal'
+    default:
+      return 'errors.unknown'
+  }
+}

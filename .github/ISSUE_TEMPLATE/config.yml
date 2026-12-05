@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞
+    url: https://github.com/GuohvLiu/beehive/security/advisories/new
+    about: 私密报告，不要开公开 Issue
+  - name: 使用问题
+    url: https://github.com/GuohvLiu/beehive/blob/main/README.md
+    about: 先看 README 的快速开始与环境变量说明

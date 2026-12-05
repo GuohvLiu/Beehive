@@ -1,0 +1,65 @@
+name: 缺陷报告
+description: 页面报错、接口返回异常、数据不对
+title: '[Bug] '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        安全漏洞请走 SECURITY.md 里的私密报告通道，不要贴在这里。
+        报错请原样粘贴，不要概括成「保存失败」这类描述。
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 发生了什么
+      description: 你点了什么、看到什么、期望是什么
+      placeholder: 在项目管理页点「新建项目」，填完保存后提示「保存项目失败」，期望是关闭弹窗并出现新行
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. npm run setup:local 建好本地环境
+        2. 登录后进入项目管理
+        3. 点新建项目，名称填 demo，标识填 demo
+        4. 保存
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: 报错原文
+      description: 浏览器控制台、终端、接口返回里的原始内容
+      render: text
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本或提交
+      placeholder: v1.0.0 或提交短哈希
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: 运行环境
+      options:
+        - 本地 wrangler dev
+        - 部署在 Cloudflare Workers
+        - 其他
+    validations:
+      required: true
+
+  - type: input
+    id: runtime
+    attributes:
+      label: Node 与浏览器
+      placeholder: Node 22.23.2 / Chrome 142 / Windows 11
+    validations:
+      required: true

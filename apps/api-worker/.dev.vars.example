@@ -1,0 +1,4 @@
+# 复制成同目录下的 .dev.vars 再填真实值，或者直接跑 npm run setup:local 自动生成。
+# 两行都必须是一整行，换行用 \n 转义，不能真的折行。
+LICENSE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n替换成私钥正文\n-----END PRIVATE KEY-----\n"
+LICENSE_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----\n替换成公钥正文\n-----END PUBLIC KEY-----\n"

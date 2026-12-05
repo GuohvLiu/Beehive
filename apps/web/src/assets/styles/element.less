@@ -1,0 +1,76 @@
+/* Element Plus 的颜色全部由 --bh-* 派生，改主色只动 token.less。
+   选择器写成 html:root 而不是 :root，靠多一层元素选择器压过 Element 自己
+   后注入的同名变量（它命中 :root，与自研样式权重相同，后加载者胜出）。 */
+html:root,
+html[data-theme='dark'] {
+  --el-color-primary: var(--bh-color-primary);
+  --el-color-primary-dark-2: color-mix(in srgb, var(--bh-color-primary) 82%, #000);
+  --el-color-success: var(--bh-color-success);
+  --el-color-warning: var(--bh-color-warning);
+  --el-color-danger: var(--bh-color-danger);
+  --el-color-error: var(--bh-color-danger);
+  --el-bg-color: var(--bh-color-surface);
+  --el-bg-color-page: var(--bh-color-bg);
+  --el-bg-color-overlay: var(--bh-color-surface);
+  --el-fill-color-blank: var(--bh-color-surface);
+  --el-fill-color: var(--bh-color-surface-muted);
+  --el-fill-color-light: var(--bh-color-surface-muted);
+  --el-fill-color-lighter: var(--bh-color-surface-muted);
+  --el-text-color-primary: var(--bh-color-text);
+  --el-text-color-regular: var(--bh-color-text-secondary);
+  --el-text-color-secondary: var(--bh-color-text-muted);
+  --el-text-color-placeholder: var(--bh-color-text-muted);
+  --el-border-color: var(--bh-color-border);
+  --el-border-color-light: var(--bh-color-border);
+  --el-border-color-lighter: var(--bh-color-border);
+  --el-border-color-extra-light: var(--bh-color-border);
+  --el-border-radius-base: var(--bh-radius-sm);
+  --el-border-radius-small: var(--bh-radius-sm);
+  --el-border-radius-round: var(--bh-radius-md);
+  --el-font-family: var(--bh-font-sans);
+  --el-font-size-base: var(--bh-font-size-sm);
+  --el-transition-duration: 200ms;
+
+  /* 表格与卡片贴合控制台的浅灰面 */
+  --el-table-bg-color: var(--bh-color-surface);
+  --el-table-tr-bg-color: var(--bh-color-surface);
+  --el-table-header-bg-color: var(--bh-color-surface-muted);
+  --el-table-header-text-color: var(--bh-color-text-secondary);
+  --el-table-border-color: var(--bh-color-border);
+  --el-table-row-hover-bg-color: var(--bh-color-surface-muted);
+  --el-card-bg-color: var(--bh-color-surface);
+  --el-card-border-color: var(--bh-color-border);
+  --el-drawer-bg-color: var(--bh-color-surface);
+  --el-menu-bg-color: var(--bh-color-surface);
+}
+
+/* 暗色下主色是浅灰，Element 默认把按钮文字写死成白色，这里压回深墨 */
+html[data-theme='dark'] .el-button--primary {
+  --el-button-text-color: var(--bh-color-primary-contrast);
+  --el-button-hover-text-color: var(--bh-color-primary-contrast);
+  --el-button-active-text-color: var(--bh-color-primary-contrast);
+}
+
+html[data-theme='dark'] .el-radio-button__original-radio:checked + .el-radio-button__inner,
+html[data-theme='dark'] .el-checkbox-button.is-checked .el-checkbox-button__inner,
+html[data-theme='dark'] .el-segmented__item.is-selected,
+html[data-theme='dark'] .el-segmented__item.is-selected .el-segmented__item-label {
+  color: var(--bh-color-primary-contrast);
+}
+
+/* 浅色调向白里混，暗色调向底色里混，各算一遍 */
+html:root {
+  --el-color-primary-light-3: color-mix(in srgb, var(--bh-color-primary) 70%, #fff);
+  --el-color-primary-light-5: color-mix(in srgb, var(--bh-color-primary) 50%, #fff);
+  --el-color-primary-light-7: color-mix(in srgb, var(--bh-color-primary) 30%, #fff);
+  --el-color-primary-light-8: color-mix(in srgb, var(--bh-color-primary) 20%, #fff);
+  --el-color-primary-light-9: color-mix(in srgb, var(--bh-color-primary) 10%, #fff);
+}
+
+html[data-theme='dark'] {
+  --el-color-primary-light-3: color-mix(in srgb, var(--bh-color-primary) 70%, #14161a);
+  --el-color-primary-light-5: color-mix(in srgb, var(--bh-color-primary) 50%, #14161a);
+  --el-color-primary-light-7: color-mix(in srgb, var(--bh-color-primary) 30%, #14161a);
+  --el-color-primary-light-8: color-mix(in srgb, var(--bh-color-primary) 20%, #14161a);
+  --el-color-primary-light-9: color-mix(in srgb, var(--bh-color-primary) 10%, #14161a);
+}

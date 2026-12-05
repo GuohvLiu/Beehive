@@ -1,0 +1,21 @@
+{
+  "name": "@beehive/api-worker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hono on Cloudflare Workers 入口，含本地 D1 迁移与运维脚本",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 3100",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261202.1",
+    "wrangler": "4.171.0"
+  },
+  "dependencies": {
+    "@beehive/core": "1.0.0",
+    "hono": "4.13.23"
+  }
+}

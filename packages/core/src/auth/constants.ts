@@ -1,0 +1,3 @@
+export const DEFAULT_PBKDF2_ITERATIONS = 10000;
+export const MAX_LOGIN_FAILURES = 5;
+export const LOGIN_FAILURE_WINDOW_MS = 15 * 60_000;

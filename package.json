@@ -1,0 +1,30 @@
+{
+  "name": "beehive",
+  "version": "1.0.0",
+  "private": true,
+  "description": "蜂巢平台：自研软件的授权登记与签发，Vue 3 + Hono，数据可落 Cloudflare D1 / SQLite / MySQL",
+  "license": "MIT",
+  "author": "GuohvLiu",
+  "homepage": "https://beehive.guohv.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/GuohvLiu/beehive.git"
+  },
+  "bugs": {
+    "url": "https://github.com/GuohvLiu/beehive/issues"
+  },
+  "keywords": ["license", "vue3", "element-plus", "hono", "cloudflare-workers", "d1"],
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "predev:api": "node --no-warnings scripts/check-local.mjs",
+    "dev:api": "npm run dev -w @beehive/api-worker",
+    "dev:web": "npm run dev -w @beehive/web",
+    "build:web": "npm run build -w @beehive/web",
+    "setup:local": "node scripts/setup-local.mjs",
+    "reset:local": "node scripts/reset-local.mjs",
+    "typecheck": "npm run typecheck -w @beehive/core && npm run typecheck -w @beehive/api-worker && npm run typecheck -w @beehive/web",
+    "test": "npm run test -w @beehive/core",
+    "check": "npm run typecheck && npm run lint -w @beehive/web && npm run stylelint -w @beehive/web && npm run format:check -w @beehive/web"
+  },
+  "engines": { "node": ">=22.12.0" }
+}

@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env
+.env.local
+# 前端 .env 是构建期公开配置（站点名、接口前缀），必须入库；其余 .env 一律忽略
+!apps/web/.env
+.dev.vars
+*.pem
+*.db
+*.db-shm
+*.db-wal
+data/
+.wrangler/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
