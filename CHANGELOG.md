@@ -2,9 +2,11 @@
 
 版本号遵循语义化版本，格式参照 Keep a Changelog。
 
-## [1.0.0] - 2026-12-05
+## 首发版本
 
-### 新增
+1.0.0 · 2026-12-05
+
+### 新增功能
 
 - 项目登记：标识、名称、说明、功能标签，可归档，删除前检查是否挂有授权
 - 授权签发：RSA-SHA256 签名，`.lic` v2，内容明文可读，`keyId` 随公钥生成便于换钥
@@ -18,7 +20,7 @@
 - 运维状态：版本、数据库连接、数据规模、备份记录与 30 天内到期提醒集中一页，备份失败或停摆会直接亮出问题
 - 界面：中英双语、深浅两套主题、侧栏折叠与抽屉、PWA 可安装
 
-### 安全
+### 安全改进
 
 - 接口响应加 CSP、nosniff、DENY 嵌入、no-referrer、Permissions-Policy，https 来源补 HSTS
 - 静态资源用 `_headers` 下发同一套响应头，`/api/*` 一律 `no-store`
@@ -28,7 +30,7 @@
 - 备份写失败回 `4134` 并落一条失败记录，页面不会把失败当成功
 - 主题初始化脚本从内联挪到 `public/theme-init.js`，CSP 的 `script-src` 收到 `'self'`
 
-### 工程
+### 工程质量
 
 - npm workspaces：`apps/web`、`apps/api-worker`、`packages/core`
 - 本地一条命令建环境（`npm run setup:local`），一条命令清干净（`npm run reset:local`）
@@ -37,7 +39,7 @@
 - CI：类型检查、ESLint、Stylelint、Prettier、单元测试、前端构建
 - Dependabot 每周检查依赖更新
 
-### 文档
+### 文档完善
 
 - `README.md`：界面截图、快速开始、命令表、环境变量、部署与接口说明
 - `docs/architecture.md`：运行形态、设计决策、数据模型、样式体系
