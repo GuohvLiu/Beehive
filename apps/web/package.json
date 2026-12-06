@@ -38,7 +38,7 @@
     "@vite-pwa/assets-generator": "2.0.0",
     "@vitejs/plugin-vue": "6.1.1",
     "eslint": "10.15.0",
-    "eslint-config-prettier": "10.1.8",
+    "eslint-config-prettier": "10.1.9",
     "eslint-plugin-vue": "10.12.1",
     "globals": "17.14.0",
     "less": "4.9.1",
