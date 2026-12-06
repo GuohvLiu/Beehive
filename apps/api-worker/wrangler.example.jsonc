@@ -1,0 +1,43 @@
+{
+  // 复制成 wrangler.jsonc 再改：仓库只放模板，真实配置在本地，已被 .gitignore 忽略
+  "name": "beehive-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "beehive",
+      // npx wrangler d1 create beehive 返回的 id；本地开发留着全零占位也能跑
+      "database_id": "00000000-0000-0000-0000-000000000000",
+    },
+  ],
+  // 静态资源由 Worker 直接下发，/api/* 才进 Hono
+  "assets": {
+    "directory": "../web/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+  "r2_buckets": [
+    {
+      "binding": "BACKUP_BUCKET",
+      // 先跑 npx wrangler r2 bucket create beehive-backups；本地由 wrangler 建在 .wrangler/ 下
+      "bucket_name": "beehive-backups",
+    },
+  ],
+  // 每天 18:00 UTC，即北京时间次日 02:00
+  "triggers": {
+    "crons": ["0 18 * * *"],
+  },
+  "vars": {
+    "DB_DRIVER": "d1",
+    // 本地开发用这个；上线后改成实际访问的域名，一字不差
+    "APP_ORIGIN": "http://localhost:5173",
+    "SESSION_TTL_HOURS": "12",
+    "BACKUP_RETENTION_DAYS": "14",
+  },
+  // 绑了自定义域之后解开下面三行，把域名改掉，再部署一次
+  // "routes": [{ "pattern": "beehive.example.com", "custom_domain": true }],
+  // "workers_dev": false,
+  // "preview_urls": false
+}

@@ -106,7 +106,7 @@ Element Plus 自带的默认样式比 `element.less` 后加载，且同样命中
 
 ## 7. 环境变量
 
-Worker（`apps/api-worker/wrangler.jsonc` 的 `vars` 与 secret）：
+Worker（`apps/api-worker/wrangler.jsonc` 的 `vars` 与 secret；该文件只在本地存在，仓库里是 `wrangler.example.jsonc` 模板）：
 
 | 变量                    | 说明                                 |
 | ----------------------- | ------------------------------------ |
