@@ -1,9 +1,6 @@
 # 蜂巢平台 · Beehive
 
-[![CI](https://github.com/GuohvLiu/beehive/actions/workflows/ci.yml/badge.svg)](https://github.com/GuohvLiu/beehive/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-MIT-1f2329.svg)](LICENSE)
-[![Node](https://img.shields.io/badge/node-%E2%89%A522.12-3c873a.svg)](https://nodejs.org)
-[![PRs](https://img.shields.io/badge/PRs-welcome-1f2329.svg)](CONTRIBUTING.md)
+[![CI](https://github.com/GuohvLiu/beehive/actions/workflows/ci.yml/badge.svg)](https://github.com/GuohvLiu/beehive/actions/workflows/ci.yml)[![License](https://img.shields.io/badge/license-MIT-1f2329.svg)](LICENSE)[![Node](https://img.shields.io/badge/node-%E2%89%A522.12-3c873a.svg)](https://nodejs.org)[![PRs](https://img.shields.io/badge/PRs-welcome-1f2329.svg)](CONTRIBUTING.md)
 
 开源软件授权平台。登记项目，按机器指纹签发 RSA 签名的 `.lic` 授权文件，管理有效期、授权数量、吊销与备份。
 
@@ -42,6 +39,7 @@
 - [快速开始](#快速开始)
 - [首次使用](#首次使用)
 - [验签说明](#验签说明)
+- [接入指南](#接入指南)
 - [常用命令](#常用命令)
 - [环境变量](#环境变量)
 - [数据落点](#数据落点)
@@ -199,6 +197,90 @@ export function readLicense(path, publicKeyPem) {
 
 浏览器里验签用 `crypto.subtle.verify('RSASSA-PKCS1-v1_5', ...)`，参数与 `packages/core/src/license/sign.ts` 一致。`apps/api-worker/scripts/license-selftest.mjs` 是同一套算法的自检脚本，改格式前后都该跑一遍。
 
+## 接入指南
+
+面向把自家软件接进蜂巢平台的开发者：怎么划分模块、代码在哪拦、哪些做法会留窟窿。
+
+### 三个对象
+
+- **项目**：一个软件产品。`slug` 写进授权的 `payload.project`，客户端据此确认这份授权是不是发给自己的。
+- **模块**：产品里能单独售卖的功能单元，存成字符串写在 `projects.features_json`。
+- **授权**：一个客户、一台机器、一组模块、一个期限，签成 `.lic`。
+
+顺序是先定模块、再开发、最后按客户签发。反过来做（先签发再补功能）会让授权里出现客户端不认识的模块。
+
+### 模块标识怎么定
+
+- 小写、点号分层：`report`、`report.export`、`sync.cloud`。
+- 按能力划分，不按界面划分：`report.export` 比 `button-in-report-top-right` 稳。
+- 签出去之后不改名。改名等于老客户授权里那个 key 没人读，功能会静默消失，也不报错。
+- 客户端里放一份常量表，后台登记项目时照抄同一份。两边没有自动同步，靠人对齐。
+
+```ts
+export const FEATURES = {
+  report: 'report',
+  reportExport: 'report.export',
+  syncCloud: 'sync.cloud',
+} as const
+```
+
+### 代码在哪拦
+
+三层都要有，缺一层就白做：
+
+1. **启动**：验签，再查 `project` 是不是自己、`machineId` 是否匹配、`expiresAt` 有没有过。失败进受限模式，只留授权页和关于页，不要直接崩。
+2. **模块**：没买的模块不注册路由、不进菜单。
+3. **接口**：每个受控接口自己再判一次。前端按钮藏了而接口没挡，等于没做。
+
+```ts
+const can = (key: string) => lic.features.includes(key)
+
+if (can(FEATURES.report)) app.use('/report', reportRouter)
+if (can(FEATURES.reportExport)) app.get('/report/export', exportHandler)
+```
+
+### payload 字段与谁负责
+
+| 字段         | 含义                        | 执行方                     |
+| ------------ | --------------------------- | -------------------------- |
+| `project`    | 项目标识                    | 客户端比对，不匹配拒绝启动 |
+| `machineId`  | 机器指纹，空串表示不限机器  | 客户端采集并比对           |
+| `features`   | 买到的模块                  | 客户端按 key 装配功能      |
+| `maxUsers`   | 并发用户数，`null` 表示不限 | 客户端计数，服务端不替你拦 |
+| `maxDevices` | 装机数，`null` 表示不限     | 客户端上报，后台只做展示   |
+| `expiresAt`  | 到期时间，`null` 表示永久   | 客户端按时间判，服务端不管 |
+
+蜂巢平台只负责登记、签发、留痕，不参与运行期执法。上面每一行的"客户端"都是你自己的代码。
+
+### 注意事项
+
+- 授权文件是明文，签名只保证没被改过。别把算法参数、密钥、客户敏感信息塞进 `customer`。
+- 别只做视觉禁用。按钮去掉、菜单隐藏都只是减少误操作，判定必须落在接口或核心逻辑上。
+- 机器指纹要稳。用主板序列号 + 磁盘 ID 这类不容易变的组合，网卡 MAC 单独用会在换网卡或虚拟机迁移时误伤；采集失败时给一个可解释的兜底，不要留空串（空串语义是"不限机器"）。
+- 小心时钟回拨。`expiresAt` 用系统时间比对，用户改表就能续命；能联网的产品每次启动取一次服务端时间（`GET /api/time`），离线产品记录上次运行时间，只允许单调前进。
+- 离线吊销不存在。后台点吊销只影响新装和联网校验，客户手里的副本不会消失。要控得住就把有效期签短，比如三个月一换。
+- 一个产品一个项目。把两个产品塞进同一个 `slug`，`features` 很快会混成一锅，吊销和续期也会互相牵连。
+- 换密钥等于全部旧授权作废。生产密钥长期保存并备份，别在线上机器上跑 `setup:local`。
+- 升级格式要兼容。新增字段可以，删除或改义要让客户端能读旧版本，否则老客户的 `.lic` 会在升级后失效。
+
+### 签发与变更
+
+1. 项目登记里把模块清单填进功能标签，和客户端常量表对齐。
+2. 客户报机器指纹，签发时勾选他买的模块，填有效期、并发用户数、设备数。
+3. 下载 `.lic` 交付，系统里留一条签发记录。
+4. 加模块、续期都是重签一份，旧记录不动，方便对账。
+5. 客户停止合作再吊销，填写原因，审计里能查到是谁在什么时候吊销的。
+
+### 验收清单
+
+拿自己的产品过一遍，五条都过才算接好：
+
+- 没有 `.lic` 启动：进受限模式，不崩、不报错弹窗。
+- 机器指纹不符：拒绝，并提示换机需要重新签发。
+- 把 `expiresAt` 改成昨天：按过期处理。
+- 手动改 `features` 里的一个字符：验签失败，内容被拦下。
+- 只买了一个模块：其余模块的入口和接口都不可达。
+
 ## 常用命令
 
 根目录（workspaces 入口）：
@@ -214,6 +296,13 @@ export function readLicense(path, publicKeyPem) {
 | `npm run typecheck`   | 三个 workspace 全量类型检查                                      |
 | `npm test`            | 跑 `packages/core` 的单元测试                                    |
 | `npm run check`       | 类型检查 + ESLint + Stylelint + Prettier，提交前必跑（不含单测） |
+
+> 以下命令是新人视角，`setup:local` 会生成新的密钥对，之前签发的 `.lic` 因为公钥变了全部失效：
+>
+> ```
+> npm run reset:local      # 会让你输入 reset 确认，删上面五项
+> npm run setup:local      # 重新生成密钥、跑迁移、让你设 admin 密码（至少 10 位）
+> ```
 
 前端（`apps/web`，可用 `-w @beehive/web` 从根调用）：
 
