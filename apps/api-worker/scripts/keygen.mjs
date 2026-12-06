@@ -36,10 +36,13 @@ writeFileSync(privatePath, privateKey, { mode: 0o600 })
 writeFileSync(publicPath, publicKey)
 
 const inlineKey = privateKey.trim().replaceAll('\n', '\\n')
+const inlinePublic = publicKey.trim().replaceAll('\n', '\\n')
 
 console.log(`私钥：${privatePath}`)
 console.log(`公钥：${publicPath}`)
 console.log(`keyId：${keyId}`)
 console.log('')
-console.log('把下面这一行写进 apps/api-worker/.dev.vars：')
+// 两行都要，签发时会用私钥签完立刻拿公钥自检，缺一把就报 5202
+console.log('把下面两行写进 apps/api-worker/.dev.vars（本地开发用，只做线上部署可以不写）：')
 console.log(`LICENSE_PRIVATE_KEY="${inlineKey}"`)
+console.log(`LICENSE_PUBLIC_KEY="${inlinePublic}"`)
