@@ -487,6 +487,7 @@ Cloudflare 没有"到某个金额就自动暂停"的开关，账单告警只是�
 - Cloudflare 账号已登录：`npx wrangler login`，之后 `npx wrangler whoami` 能看到账号名与 Account ID
 - R2 已在控制台开通（Dashboard → R2 → 开通，需要绑支付方式，免费用量见 [免费额度](#免费额度)）
 - 要绑自有域名，先把域名托管到同一个账号；没有域名也能先用 `*.workers.dev` 跑通
+- 这个域名以前绑过别的 Worker 或 Pages 项目的话，先按 [域名占用](#域名占用) 解绑，否则「绑定域名」那一步会直接失败
 
 ### 建库建表
 
@@ -580,6 +581,37 @@ npx wrangler deploy
 部署前再确认三处：`database_id` 已换成真实值、`APP_ORIGIN` 是实际访问地址、`routes` 只在绑定域名之后才加。
 
 验收：部署输出里有 Version ID、`env.DB` / `env.BACKUP_BUCKET` 绑定、静态资源数量、`schedule: 0 18 * * *`；`npx wrangler deployments list` 能看到这次记录。
+
+### 域名占用
+
+一个自定义域名同一时间只能绑一个 Worker 或 Pages 项目。绑定新项目时如果报 `This domain is already in use`、`already has a Worker`，或者页面停在旧版本、登录接口返回旧数据，基本都是旧绑定没解。
+
+**谁在占着它**，常见就三种：
+
+| 来源 | 怎么看 | 怎么处理 |
+| --- | --- | --- |
+| 以前部署过的旧 Worker | Workers & Pages 列表里找名字眼熟的 | 进那个项目 → Settings → Domains & Routes → Custom Domains 右侧 `...` → Remove |
+| 某个 Pages 项目 | 列表里带 `Pages` 标签的那个 | 进 Pages 项目 → Custom domains → Remove |
+| 域名托管在别的 Cloudflare 账号 | 当前账号的域名列表里根本没有这个域名 | 先把 zone 迁到当前账号，或用当前账号重新添加域名并改 NS |
+
+只查 Worker 侧不够，DNS 里可能还留着一条指向 `*.workers.dev` 的 CNAME。解绑之后到 DNS → Records 里看一眼，指向 `xxx.workers.dev` 的那条如果还在，删掉它，否则浏览器可能还在访问旧入口。
+
+**操作顺序**：先解绑，再绑新项目。反过来做只会多一次失败重试。
+
+**验证解绑干净**：
+
+```powershell
+Resolve-DnsName 你的域名 -Type CNAME | Select-Object Name, NameHost
+```
+
+返回结果里不该再出现 `workers.dev`。控制台里那个域名也不该出现在任何项目的 Custom Domains 下。
+
+几个容易忽略的点：
+
+- 删 Worker 时 Cloudflare 会一并释放它的自定义域名，但 DNS 记录和证书偶尔会残留一会儿，别急着立刻重新绑，等一两分钟
+- `*.workers.dev` 是平台自动给的子域，不占自定义域名，不受这里影响
+- 换绑之后证书要重签，刚绑上可能短暂报证书错误，属于正常
+- 一个 Worker 可以绑多个域名，但同一个域名不能同时挂两个 Worker
 
 ### 绑定域名
 
@@ -754,6 +786,8 @@ npx wrangler secret list
 | 想换个库名或重建库                   | [换库重来](#换库重来)     | 会            |
 | 想体验新人全流程，全部从零           | [全删重来](#全删重来)     | 会            |
 
+三种力度都会碰到同一件事：域名如果以前绑过别的项目，先按 [域名占用](#域名占用) 解绑，再往下做。
+
 ### 清空数据
 
 这是最常用的：验收、试签发、测试吊销之后，把业务数据清干净，当成正式项目开始用。表结构不动，不用重跑迁移，也不用重新部署。
@@ -827,7 +861,10 @@ npx wrangler deploy
 
 ### 全删重来
 
-模拟新人、或者彻底换一套身份时用。顺序是先删 Worker，再删库和桶：
+模拟新人、或者彻底换一套身份时用。顺序是先解绑域名，再删 Worker，最后删库和桶：
+
+1. **解绑域名**。Workers & Pages → 旧 Worker → Settings → Domains & Routes → Custom Domains → Remove；再到 DNS → Records 检查有没有残留的 `xxx.workers.dev` CNAME。细节见 [域名占用](#域名占用)。
+2. **删资源**：
 
 ```powershell
 npx wrangler delete                     # 删 Worker，自定义域会一起释放
@@ -835,9 +872,13 @@ npx wrangler d1 delete beehive          # 删库，数据不可恢复
 npx wrangler r2 bucket delete beehive-backups
 ```
 
-三个资源删干净之后，把本地这份 `wrangler.jsonc` 也删掉，重新 `Copy-Item wrangler.example.jsonc wrangler.jsonc`，然后从 [全新部署](#全新部署) 的第一步开始走。
+桶里只要还有对象，`r2 bucket delete` 就会失败。删桶之前先把 `backups/` 下的文件清掉（控制台勾选删除，或按 [清理对象](#清理对象) 那条命令逐个删），桶空了再删。
 
-**Worker 删掉，两条 Secret 一起没了。** 如果本地没有私钥，这一步之后就再也签不出与旧授权同 `keyId` 的授权了。全删之前先确认 `data/keys/private.pem` 有备份。
+3. **清本地配置**。把本地这份 `wrangler.jsonc` 也删掉，重新 `Copy-Item wrangler.example.jsonc wrangler.jsonc`，然后从 [全新部署](#全新部署) 的第一步开始走。
+
+先解绑的原因很实际：Worker 删掉之后，自定义域名虽然会跟着释放，但 DNS 里那条 CNAME 有时要等一会儿才消失；如果立刻在同一个域名上绑新 Worker，碰到残留记录就会报占用，让人以为没删干净。手动解绑一次，顺序就是确定的。
+
+**Worker 删掉，两条 Secret 一起没了。** 这一步之后，用旧私钥签的授权不会失效（客户端认的是内置公钥），但后台再也签不出同 `keyId` 的新授权。全新演练时新生成一对就行，`keyId` 会变，旧 `.lic` 在新后台里查不到记录。
 
 ### 复位核对
 
