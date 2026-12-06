@@ -1,11 +1,14 @@
-# Beehive · 蜂巢平台
+# 蜂巢平台 · Beehive
 
 [![CI](https://github.com/GuohvLiu/beehive/actions/workflows/ci.yml/badge.svg)](https://github.com/GuohvLiu/beehive/actions/workflows/ci.yml)
+
 [![License](https://img.shields.io/badge/license-MIT-1f2329.svg)](LICENSE)
+
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.12-3c873a.svg)](https://nodejs.org)
+
 [![PRs](https://img.shields.io/badge/PRs-welcome-1f2329.svg)](CONTRIBUTING.md)
 
-给自研软件发授权的后台。登记项目，按机器指纹签发 RSA 签名的 `.lic` 授权文件，管理有效期、授权数量、吊销与备份。
+软件授权平台。登记项目，按机器指纹签发 RSA 签名的 `.lic` 授权文件，管理有效期、授权数量、吊销与备份。
 
 前端 Vue 3 + Element Plus，后端 Hono。同一套用例能跑在 Cloudflare Workers（D1）和 Node 22（`node:sqlite`）上，SQL 只写一份，换数据库只换适配器。
 
@@ -34,25 +37,26 @@
 
 </details>
 
-## 目录
+## 项目目录
 
-- [功能](#功能)
+- [基本功能](#基本功能)
 - [技术栈](#技术栈)
 - [仓库结构](#仓库结构)
 - [快速开始](#快速开始)
-- [第一次使用](#第一次使用)
+- [首次使用](#首次使用)
 - [客户端验签](#客户端验签)
 - [常用命令](#常用命令)
 - [环境变量](#环境变量)
 - [数据落点](#数据落点)
-- [部署到 Cloudflare Workers](#部署到-cloudflare-workers)
-- [接口](#接口)
+- [部署云端](#部署云端)
+- [后端接口](#后端接口)
 - [常见问题](#常见问题)
 - [开发约定](#开发约定)
+- [项目文档](#项目文档)
 - [参与贡献](#参与贡献)
-- [许可](#许可)
+- [项目许可](#项目许可)
 
-## 功能
+## 基本功能
 
 - **项目管理**：名称、唯一标识 slug、功能项清单、描述；支持归档与恢复，归档项目不能再签发。
 - **授权签发**：绑定项目、机器指纹、客户信息、功能项、授权人数与设备数、有效期。签完先用公钥自检，通过才入库。
@@ -140,7 +144,7 @@ npm run reset:local
 
 删掉 `.wrangler`、`data`、`.dev.vars`、`dist`，回到刚 clone 的样子，之后重新 `setup:local` 即可。密钥对会重新生成，之前签出的 `.lic` 用新公钥验不过，本地开发无所谓。
 
-## 第一次使用
+## 首次使用
 
 ![登录](docs/images/login.png)
 
@@ -280,7 +284,7 @@ apps/api-worker/.wrangler/state/v3/d1/miniflare-D1DatabaseObject/<hash>.sqlite
 
 密码进库前变成 `pbkdf2_sha256$迭代次数$盐base64$哈希base64` 四段字符串，迭代次数随串保存，调高策略不影响老账号；明文不落盘、不进日志。
 
-## 部署到 Cloudflare Workers
+## 部署云端
 
 线上是单个 Worker 同时发静态资源和 `/api`，同源、无跨域、Cookie 不用额外配置。
 
@@ -297,7 +301,7 @@ apps/api-worker/.wrangler/state/v3/d1/miniflare-D1DatabaseObject/<hash>.sqlite
 
 安全响应头不用额外配置：静态资源那套随 `apps/web/public/_headers` 一起被构建到 `dist`，接口那套在 Worker 的 `securityHeaders` 中间件里。`robots.txt` 也是全站 Disallow，Build 产物里已经带上。
 
-## 接口
+## 后端接口
 
 | 路径                                       | 说明                                     |
 | ------------------------------------------ | ---------------------------------------- |
@@ -359,7 +363,7 @@ apps/api-worker/.wrangler/state/v3/d1/miniflare-D1DatabaseObject/<hash>.sqlite
 - 文案全部走 i18n，`zh-CN` 与 `en-US` 两份词条保持对称，不在模板里硬编码中文。
 - 改动先看 `docs/architecture.md` 的设计决策，决策有变先改文档再改代码。
 
-## 文档
+## 项目文档
 
 - [`docs/architecture.md`](docs/architecture.md)：运行形态、设计决策、数据模型、样式体系
 - [`docs/release-checklist.md`](docs/release-checklist.md)：公开与发版前的阻断项清单
@@ -369,6 +373,6 @@ apps/api-worker/.wrangler/state/v3/d1/miniflare-D1DatabaseObject/<hash>.sqlite
 
 提 PR 之前看一遍 [CONTRIBUTING.md](CONTRIBUTING.md)，里面有代码约定与验证要求。参与即表示接受 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。安全问题不要开公开 Issue，走 [SECURITY.md](SECURITY.md) 里的私密通道。
 
-## 许可
+## 项目许可
 
 [MIT](LICENSE) © 2026 GuohvLiu
