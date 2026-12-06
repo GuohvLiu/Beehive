@@ -5,7 +5,7 @@
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.12-3c873a.svg)](https://nodejs.org)
 [![PRs](https://img.shields.io/badge/PRs-welcome-1f2329.svg)](CONTRIBUTING.md)
 
-软件授权平台。登记项目，按机器指纹签发 RSA 签名的 `.lic` 授权文件，管理有效期、授权数量、吊销与备份。
+开源软件授权平台。登记项目，按机器指纹签发 RSA 签名的 `.lic` 授权文件，管理有效期、授权数量、吊销与备份。
 
 前端 Vue 3 + Element Plus，后端 Hono。同一套用例能跑在 Cloudflare Workers（D1）和 Node 22（`node:sqlite`）上，SQL 只写一份，换数据库只换适配器。
 
