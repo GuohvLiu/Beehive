@@ -14,9 +14,84 @@
     <title>%VITE_APP_TITLE%</title>
     <meta name="description" content="%VITE_APP_DESCRIPTION%" />
     <script src="/theme-init.js"></script>
+    <style>
+      /* 脚本到位前的占位，挂载时 Vue 会把 #app 内清空 */
+      .boot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        min-height: 100vh;
+        animation: boot-fade 0.4s ease-out both;
+      }
+      .boot__mark {
+        width: 44px;
+        height: 44px;
+        animation: boot-pulse 1.6s ease-in-out infinite;
+      }
+      .boot__text {
+        margin: 0;
+        font:
+          13px/1.4 -apple-system,
+          'Segoe UI',
+          'PingFang SC',
+          'Microsoft YaHei',
+          sans-serif;
+        letter-spacing: 0.04em;
+      }
+      html[data-theme='light'] .boot {
+        background: #ffffff;
+        color: #8a8f99;
+      }
+      html[data-theme='dark'] .boot {
+        background: #14161a;
+        color: #8a8f99;
+      }
+      @keyframes boot-pulse {
+        0%,
+        100% {
+          opacity: 0.55;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+      @keyframes boot-fade {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot,
+        .boot__mark {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <div class="boot">
+        <svg
+          class="boot__mark"
+          viewBox="0 0 24 24"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <path
+            fill="#e6a838"
+            d="M12 0.9 16.85 3.7 16.85 9.3 12 12.1 7.15 9.3 7.15 3.7Z
+               M5.65 11.9 10.5 14.7 10.5 20.3 5.65 23.1 0.8 20.3 0.8 14.7Z
+               M18.35 11.9 23.2 14.7 23.2 20.3 18.35 23.1 13.5 20.3 13.5 14.7Z"
+          />
+        </svg>
+        <p class="boot__text">正在载入 · Loading</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
