@@ -60,17 +60,18 @@ const visibleItems = computed(() =>
   width: var(--bh-sidebar-width);
   height: 100%;
   flex-direction: column;
-  padding: 16px 12px;
+  padding: 0 12px 16px;
   border-right: 1px solid var(--bh-color-border);
   background-color: var(--bh-color-surface);
 }
 
+/* 顶栏高 56，牌子这一行跟着它走，右边面包屑才不会和左边差半个字高 */
 .sidebar__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  height: 32px;
+  height: var(--bh-header-height);
 }
 
 .sidebar__brand {
@@ -109,7 +110,7 @@ const visibleItems = computed(() =>
   flex: 1;
   flex-direction: column;
   gap: 4px;
-  margin-top: 20px;
+  margin-top: 12px;
 }
 
 .sidebar__link {
