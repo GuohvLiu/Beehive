@@ -126,15 +126,9 @@ Copy-Item apps/api-worker/wrangler.example.jsonc apps/api-worker/wrangler.jsonc
 npm run setup:local
 ```
 
-`setup:local` 会问一次管理员密码，跑完就能登录。下面四小节依次说明：配置从哪来、生成了什么、怎么起服务、怎么清回去。
+`setup:local` 会问一次管理员密码，跑完就能登录。下面三小节依次说明：生成了什么、怎么起服务、怎么清回去。中间那条复制命令为什么不能省，写在 [复制配置](#复制配置)，部署时同样要用到它。
 
-### 复制配置
-
-第三步不能省。`setup:local` 与 `dev:api` 都要读 `wrangler.jsonc`，缺了会直接报找不到配置文件。
-
-本地开发不需要改这个文件：`database_id` 留着全零，wrangler 会把库落到 `.wrangler/` 里；`APP_ORIGIN` 是 `http://localhost:5173`，正好对上 Vite。要上线时才换成真实的库 id、域名和路由，见 [全新部署](#全新部署)。
-
-这个副本不会进仓库。所以你 `git status` 永远是干净的，`git pull` 也不会跟你本地那份打架。
+克隆卡在 `Receiving objects`、或者报 `RPC failed`、`early EOF`，是网络到 GitHub 不通，跟仓库本身没关系。三个办法挑一个：换个网络；只给这一次 clone 挂本地代理（`git -c http.proxy=http://127.0.0.1:7890 -c https.proxy=http://127.0.0.1:7890 clone …`，端口换成自己代理客户端的）；或者到仓库页面点 Code → Download ZIP，解压后照样能按下面几步跑，只是之后没法 `git pull` 拿更新。
 
 ### 生成内容
 
@@ -482,21 +476,38 @@ D1 和 Worker 是两件独立的事：**D1 先建好并建表，Worker 才连得
 
 ## 全新部署
 
-从空账号走到线上可用。除特别说明外，命令都在 `apps/api-worker` 目录下执行，Windows 用 PowerShell。
+从空账号走到线上可用。命令大多在 `apps/api-worker` 里跑：代码块开头写 `cd apps/api-worker` 的，是给还没进这个目录的人用的；进去之后，从 [建库建表](#建库建表) 到 [写入密钥](#写入密钥) 都在这里接着跑，只有 `build:web` 要回仓库根。Windows 用 PowerShell。
 
 ### 前置准备
 
 - Node ≥ 22.12 已装好
+- 代码已经在本地，`npm install` 跑完（见 [本地体验](#本地体验)），没装依赖后面 `build:web` 会失败
 - Cloudflare 账号已登录：`npx wrangler login`，之后 `npx wrangler whoami` 能看到账号名与 Account ID
 - R2 已在控制台开通（Dashboard → R2 → 开通，需要绑支付方式，免费用量见 [免费额度](#免费额度)）
 - 要绑自有域名，先把域名托管到同一个账号；没有域名也能先用 `*.workers.dev` 跑通
 - 这个域名以前绑过别的 Worker 或 Pages 项目的话，先按 [域名占用](#域名占用) 解绑，否则「绑定域名」那一步会直接失败
+
+### 复制配置
+
+[部署导览](#部署导览)里十条的第 1 步。克隆完、`npm install` 跑过之后，把模板复制成自己的一份：
+
+```powershell
+cd F:\CodingMan\Beehive
+Copy-Item apps/api-worker/wrangler.example.jsonc apps/api-worker/wrangler.jsonc
+```
+
+这一步不能省。`setup:local`、`dev:api`、`build:web`、`wrangler deploy` 全都要读 `wrangler.jsonc`，缺了会直接报找不到配置文件。
+
+本地开发不需要改这个文件：`database_id` 留着全零，wrangler 会把库落到 `.wrangler/` 里；`APP_ORIGIN` 是 `http://localhost:5173`，正好对上 Vite。要上线才换成真实的库 id、域名和路由，分别在 [建库建表](#建库建表) 与 [绑定域名](#绑定域名) 里改。
+
+这个副本不会进仓库。所以你 `git status` 永远是干净的，`git pull` 也不会跟你本地那份打架。
 
 ### 建库建表
 
 先建库。这一步产出 `database_id`，它是 Worker 连库的唯一凭据：
 
 ```powershell
+cd apps/api-worker
 npx wrangler d1 create beehive
 ```
 
@@ -512,20 +523,24 @@ npx wrangler d1 execute beehive --remote --file=migrations/0002_ops.sql
 npx wrangler d1 execute beehive --remote --command "SELECT group_concat(name, ',') AS tables FROM sqlite_master WHERE type='table'"
 ```
 
+前两条会先问一次 `Ok to proceed?`，按 `y` 回车。那句警告说的是导入期间库暂时不可查询，空库上没什么可担心的；不想每次交互就加 `--yes`。
+
 验收：表名里有 `users`、`sessions`、`projects`、`licenses`、`login_attempts`、`audit_logs`、`backup_runs` 七张。`_cf_KV` 是平台自带的，不算在内。
 
-注意导入语句不返回行时，屏幕上只有一句 `Executed 1 command`，看着像成功也可能一行没写。所以验收一律用 `SELECT` 数一遍，不要看那句提示。
+不同版本打印的收尾不一样：有的只给一句 `Executed 1 command`，有的会列出 `Processed 13 queries` 和一张统计表。这些都不代表表真的建好了，导入失败也可能只报个 0 行。验收一律看最后那条 `SELECT`，不看中间提示。
 
 ### 建立存储
+
+在 `apps/api-worker` 目录下执行：
 
 ```powershell
 npx wrangler r2 bucket create beehive-backups
 npx wrangler r2 bucket list
 ```
 
-桶名必须和 `wrangler.jsonc` 里 `r2_buckets[0].bucket_name` 一致，写错定时备份会一直失败，但站点本身照常跑，很容易被忽略。
+桶名和 `wrangler.jsonc` 里 `r2_buckets[0].bucket_name` 一致，写错定时备份会一直失败，但站点本身照常跑，很容易被忽略。
 
-一个桶只绑一次。`r2_buckets` 里出现两条同名的 `BACKUP_BUCKET`，部署会报 `binding ... duplicate`。
+`create` 跑完会追问一句 `Would you like Wrangler to add it on your behalf?`，**选 `no`**。选 `yes` 它会往配置里再插一条 `binding: "beehive_backups"`、还带上 `remote: true`，和已有的 `BACKUP_BUCKET` 指向同一个桶，等于一个桶绑两次，部署时报 `binding ... duplicate`；顺带还会把整个 `wrangler.jsonc` 重排成 Tab 缩进，凭空多出一堆无关改动。已经选错了的话，把多出来的那条删掉，只留 `binding` 为 `BACKUP_BUCKET` 的那一条。
 
 ### 生成密钥
 
@@ -533,18 +548,26 @@ npx wrangler r2 bucket list
 node scripts/keygen.mjs
 ```
 
-打印私钥路径、公钥路径和 `keyId`。私钥立刻复制到仓库外两处保存（密码管理器 + 离线备份），`keyId` 记下来。
+打印私钥路径、公钥路径和 `keyId`。`keyId` 和刚拿到的库 id 一起写进根目录 `.env`：先 `Copy-Item .env.example .env`，再填 `KEY_ID` 与 `D1_DATABASE_ID` 两行。这个文件不进仓库、没有程序读它，作用就是过一阵子还认得出哪把钥配哪个库。管理员账号密码等 [建立账号](#建立账号) 那步定了再补。
+
+脚本最后还会打印两行，让你写进 `apps/api-worker/.dev.vars`。这个文件是 `wrangler dev` 在本地读 Secret 的地方：一条 `LICENSE_PRIVATE_KEY`、一条 `LICENSE_PUBLIC_KEY`，内容就是两把 pem 折成单行，和线上 Worker 里那两条 Secret 一一对应——线上走 `wrangler secret put`，本地走这个文件，名字和值完全一样，只是载体不同。文件不存在就新建，整段贴进去即可；它被 `.gitignore` 排除，不会进仓库。
+
+只做线上部署可以不写这个文件，`deploy` 根本不看它。等想在本机跑起来时，回仓库根执行一次 `npm run setup:local` 也行：它会沿用 `data/keys` 下已有的密钥（不覆盖，`keyId` 不变），把 `.dev.vars` 按上面的格式补齐，顺便建好本地表和本地管理员。本地这套是独立的，跟线上那个 `admin` 不是同一个账号。
+
+想连两把 pem 一起在本地留个底，见 [密钥备份](#密钥备份)，那里有一条命令把两个值写进 `.env`。
 
 这对密钥就是你的签发身份：`.lic` 用私钥签，客户端用公钥验。它的丢失后果和抢救办法在 [密钥存续](#密钥存续) 里，部署完再读一遍不迟。
 
 ### 建立账号
 
 ```powershell
-node scripts/seed-admin.mjs admin '至少十位的密码' > data/seed-admin.sql
-npx wrangler d1 execute beehive --remote --file=data/seed-admin.sql
+node scripts/seed-admin.mjs admin '至少十位的密码' | Set-Content data/seed-admin.sql -Encoding utf8
+npx wrangler d1 execute beehive --remote --yes --file=data/seed-admin.sql
 Remove-Item data/seed-admin.sql
 npx wrangler d1 execute beehive --remote --command "SELECT username, role, status FROM users"
 ```
+
+第一行别写成 `> data/seed-admin.sql`。Windows PowerShell 的 `>` 会写成 UTF-16，wrangler 读出来一句语句都没有，只在屏幕上回一句 `Executed 0 queries`，看着像成功，库里一行也没进——这个坑很难当场发现，验收必须看最后那条 `SELECT`。`Set-Content -Encoding utf8` 写出来的文件它认。
 
 验收：一行 `admin | admin | active`。`seed-admin.sql` 里是密码哈希，跑完就删，别留在磁盘上。密码用单引号包住，里面有 `$` 也不会被 PowerShell 展开。
 
@@ -552,18 +575,29 @@ npx wrangler d1 execute beehive --remote --command "SELECT username, role, statu
 
 ### 写入密钥
 
+`wrangler secret put` 只认终端里手敲或粘贴，**不吃管道**——`Get-Content -Raw … | npx wrangler secret put …` 会一直停在 `Enter a secret value:`，一千七百多个字符粘进控制台还容易被截断。所以先落一个临时 JSON，再整批推上去：
+
 ```powershell
-node -e "const fs=require('fs');process.stdout.write(fs.readFileSync('data/keys/private.pem','utf8').trim().replaceAll('\n','\\n'))"
-npx wrangler secret put LICENSE_PRIVATE_KEY
+$secrets = @{ LICENSE_PRIVATE_KEY = (Get-Content -Raw data/keys/private.pem).Trim(); LICENSE_PUBLIC_KEY = (Get-Content -Raw data/keys/public.pem).Trim() }
+$secrets | ConvertTo-Json | Set-Content "$env:TEMP\beehive-secrets.json" -Encoding utf8
+npx wrangler secret bulk "$env:TEMP\beehive-secrets.json"
+Remove-Item "$env:TEMP\beehive-secrets.json"
+npx wrangler secret list
 ```
 
-上一条打印的是折成一行的私钥，整行复制，粘到 `Enter a secret value:` 后面回车。`LICENSE_PUBLIC_KEY` 换成 `public.pem` 同样走一遍。
+五行对应五个动作：读两把 pem 进哈希表、写成 JSON、整批上传、清临时文件、验收。全程 PowerShell 原生，不经过 `node -e`——Windows 控制台会把 `require("fs")` 里的双引号吃掉，变成 `require(fs)`。JSON 落在系统临时目录，不在仓库内，用完当场删。
 
-第一次写 Secret 时云端还没有这个 Worker，wrangler 会问是否创建，选 `y`。它建的是同名空壳，部署时会被真实代码整个覆盖。
+注意用 PowerShell 7（`pwsh`）执行。5.1 的 `Set-Content -Encoding utf8` 会加 BOM，JSON 带 BOM 解析会失败。
 
-验收：`npx wrangler secret list` 两个名字都在；只有名字，值取不回来，这也正是它比 `vars` 安全的地方。
+第一次写 Secret 时云端还没有这个 Worker，wrangler 会问是否创建，它会自建同名空壳——部署时被真实代码整个覆盖，不影响。重复执行不改对：同名键直接覆盖，不会变成四条。
+
+`bulk` 认两种输入：`{ "名字": "值" }` 的 JSON，或 `NAME=值` 的 .env。想换一种写法、或者只想改其中一把，也可以单条来：`npx wrangler secret put LICENSE_PRIVATE_KEY` 会停在 `Enter a secret value:`，把 `node -e` 折出来的那一行贴进去回车。后端对字面 `\n` 和真换行都能还原，不用纠结格式。
+
+验收：`secret list` 里 `LICENSE_PRIVATE_KEY`、`LICENSE_PUBLIC_KEY` 两个名字都在，`type` 是 `secret_text`；只有名字、值取不回来，这也正是它比 `vars` 安全的地方。
 
 两把必须是同一对。只换其中一把，签发时自检就会报 `5202`。
+
+想把这两把也在本地留个底，见 [密钥备份](#密钥备份)。
 
 ### 构建部署
 
@@ -618,14 +652,79 @@ Resolve-DnsName 你的域名 -Type CNAME | Select-Object Name, NameHost
 
 ### 绑定域名
 
-两种写法选一种：
+上一节查的是「域名有没有被别人占着」，这一节才是真正把域名挂到 Worker 上。没报 `already in use` 就直接做这里。
 
-- 配置里写死：在 `wrangler.jsonc` 加 `"routes": [{ "pattern": "你的域名", "custom_domain": true }]`，再 `npx wrangler deploy` 一次。域名在同一账号下会自动加 DNS 记录并签证书
-- 控制台点：Workers & Pages → `beehive-api` → Settings → Domains & Routes → Add → Custom domain
+推荐写进配置：一条命令就能重建，不用回控制台点。
 
-绑定之后把 `APP_ORIGIN` 改成 `https://你的域名`，**必须再部署一次**，`vars` 的改动不会自己生效。`APP_ORIGIN` 是 Cookie 的同源判据，和实际访问地址差一个 `www` 都会导致登录成功却立刻掉线。
+**第一步，改 `apps/api-worker/wrangler.jsonc`**。找到文件末尾这几行：
 
-想只走自有域名、关掉 `*.workers.dev`，加 `"workers_dev": false` 与 `"preview_urls": false` 再部署。
+```jsonc
+  "vars": {
+    "DB_DRIVER": "d1",
+    // 本地开发用这个；上线后改成实际访问的域名，一字不差
+    "APP_ORIGIN": "http://localhost:5173",
+    "SESSION_TTL_HOURS": "12",
+    "BACKUP_RETENTION_DAYS": "14",
+  },
+  // 绑了自定义域之后解开下面三行，把域名改掉，再部署一次
+  // "routes": [{ "pattern": "beehive.example.com", "custom_domain": true }],
+  // "workers_dev": false,
+  // "preview_urls": false
+}
+```
+
+改成这样（域名换成你自己的，其余一字不动。模板里 `APP_ORIGIN` 上方那行「本地开发用这个」的注释这时已经过时，跟着删掉，别留在生产域名头上）：
+
+```jsonc
+  "vars": {
+    "DB_DRIVER": "d1",
+    "APP_ORIGIN": "https://beehive.guohv.com",
+    "SESSION_TTL_HOURS": "12",
+    "BACKUP_RETENTION_DAYS": "14",
+  },
+  "routes": [{ "pattern": "beehive.guohv.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}
+```
+
+四处改动，每处都有原因：
+
+| 改动 | 为什么 |
+| --- | --- |
+| `APP_ORIGIN` 换成 `https://你的域名` | 它是 Cookie 的同源判据，和浏览器地址栏差一个字符就登不上或刚登录就掉线 |
+| 解开 `routes` 并把域名填对 | `custom_domain: true` 让 wrangler 自动加 DNS 记录、签证书 |
+| `workers_dev: false` | 关掉 `*.workers.dev` 那个默认子域，只留自有域名；上一节部署时的两条 WARNING 到此消失 |
+| `preview_urls: false` | 关掉预览地址，别人拿不到绕过域名的入口 |
+
+`APP_ORIGIN` 三个细节：必须是 `https://`、不带结尾斜杠、不带 `www`（除非你的域名本身带）。`pattern` 里只写域名，不写 `https://`，也不带路径。
+
+**第二步，再部署一次**：
+
+```powershell
+# api-worker 下部署
+npx wrangler deploy
+```
+
+`vars` 和 `routes` 都写在配置文件里，只有 `deploy` 会把它们推上去，改完不部署等于没改。
+
+**第三步，看输出对不对**。这一次应当与上次有三处不同：
+
+- 不再出现 `workers_dev` 与 `preview_urls` 那两条 WARNING
+- `env.APP_ORIGIN` 显示新域名
+- 末尾除了 `https://beehive-api.<子域>.workers.dev`，还多一行 `beehive.guohv.com (custom domain)`
+
+证书是绑定时现签的，输出成功不代表立刻可用，等一到两分钟再访问。
+
+**第四步，验域名通了**：
+
+```powershell
+Invoke-RestMethod https://beehive.guohv.com/api/health
+```
+
+返回一段 JSON 就说明域名、证书、Worker 三者串上了。如果报 `Could not resolve host`，DNS 还没下发；报证书错误，再等一会儿；报 522/523，回控制台看 Custom Domains 里那条绑定状态是不是 `Initializing`。
+
+不想改配置，也可以去控制台点：Workers & Pages → `beehive-api` → Settings → Domains & Routes → Add → Custom domain，填域名后 Cloudflare 自动加记录。但 `APP_ORIGIN` 仍然要按第一步改、按第二步部署——这一条两种方式都躲不掉。控制台绑的话，下次重建 Worker 要记得再点一遍。
 
 验收：`https://你的域名/api/health` 返回 JSON，页面能打开登录页，DevTools 的 Cookies 里有会话 Cookie。
 
@@ -634,8 +733,8 @@ Resolve-DnsName 你的域名 -Type CNAME | Select-Object Name, NameHost
 按顺序打勾，任何一条不过就先解决再往下：
 
 ```powershell
-Invoke-RestMethod https://你的域名/api/health
-Invoke-WebRequest https://你的域名/api/projects -SkipHttpErrorCheck | Select-Object StatusCode
+Invoke-RestMethod https://beehive.guohv.com/api/health
+Invoke-WebRequest https://beehive.guohv.com/api/projects -SkipHttpErrorCheck | Select-Object StatusCode
 ```
 
 - `/api/health` 返回 `{"code":0,...}` 且 `db` 为 `up`
@@ -712,14 +811,15 @@ npx wrangler r2 object get "beehive-backups/backups/<上面的文件名>" --file
 
 **二、根目录 `.env`**（最方便，但是明文）
 
-先把 pem 折成一行。在 `apps/api-worker` 目录下执行，私钥、公钥各一条：
+一条命令搞定，在仓库根执行。没有 `.env` 就先按 `.env.example` 复制一份，然后把两把 pem 折成单行写进去：
 
 ```powershell
-node -e "const fs=require('fs');process.stdout.write(fs.readFileSync('data/keys/private.pem','utf8').trim().replaceAll('\n','\\n'))"
-node -e "const fs=require('fs');process.stdout.write(fs.readFileSync('data/keys/public.pem','utf8').trim().replaceAll('\n','\\n'))"
+node -e 'const fs=require("fs");if(!fs.existsSync(".env"))fs.copyFileSync(".env.example",".env");const one=p=>fs.readFileSync(p,"utf8").trim().replaceAll("\n","\\n");let t=fs.readFileSync(".env","utf8");for(const [k,v] of [["LICENSE_PRIVATE_KEY",one("apps/api-worker/data/keys/private.pem")],["LICENSE_PUBLIC_KEY",one("apps/api-worker/data/keys/public.pem")]]){const line=k+"=\""+v+"\"";const re=new RegExp("^"+k+"=.*$","m");t=re.test(t)?t.replace(re,()=>line):t.replace(/\s*$/,"")+"\n"+line+"\n"}fs.writeFileSync(".env",t)'
 ```
 
-屏幕上是一行很长的文本，中间全是 `\n` 字面量，这是正常的。按 `.env.example` 复制出 `.env`，把这两行分别放进 `LICENSE_PRIVATE_KEY="…"` 与 `LICENSE_PUBLIC_KEY="…"`，`KEY_ID` 一并写上。
+它只改 `LICENSE_PRIVATE_KEY` 与 `LICENSE_PUBLIC_KEY` 这两行：有就覆盖，没有才追加，跑几遍都不会变成四行。写进去的是单行格式，中间全是 `\n` 字面量，看着像一长串，这是对的。`KEY_ID` 与库 id 用同样的办法手填，反正只有十几个字符。
+
+不想要这条命令也行，手动来：`node -e "const fs=require('fs');process.stdout.write(fs.readFileSync('data/keys/private.pem','utf8').trim().replaceAll('\n','\\n'))"`（在 `apps/api-worker` 下跑）打印一行，复制到 `.env` 的 `LICENSE_PRIVATE_KEY="…"` 里，公钥同理。
 
 单行格式还有个好处：这一行可以原样粘给 `npx wrangler secret put`，以后重建 Worker 不用再折一次。
 
@@ -885,7 +985,7 @@ npx wrangler deploy
 模拟新人、或者彻底换一套身份时用。顺序是先解绑域名，再删 Worker，最后删库和桶：
 
 1. **解绑域名**。Workers & Pages → 旧 Worker → Settings → Domains & Routes → Custom Domains → Remove；再到 DNS → Records 检查有没有残留的 `xxx.workers.dev` CNAME。细节见 [域名占用](#域名占用)。
-2. **删资源**：
+2. **删资源**。本地 `wrangler.jsonc` 还在的话，在 `apps/api-worker` 目录下跑：
 
 ```powershell
 npx wrangler delete                     # 删 Worker，自定义域会一起释放
@@ -893,9 +993,17 @@ npx wrangler d1 delete beehive          # 删库，数据不可恢复
 npx wrangler r2 bucket delete beehive-backups
 ```
 
+三条命令都读当前目录的 `wrangler.jsonc`，所以**必须赶在第 3 步删配置之前跑**。本地目录已经清空、换了台没配置过的机器、或者先删了配置才想起删资源，这三条会报找不到配置文件——这是正常的，改到控制台删，顺序一样：
+
+| 资源   | 控制台路径                                                    |
+| ------ | ------------------------------------------------------------- |
+| Worker | Workers & Pages → `beehive-api` → Settings 拉到最底 → Delete  |
+| D1     | Storage & Databases → D1 → `beehive` → Delete                 |
+| R2     | Storage & Databases → R2 → `beehive-backups` → 清空对象 → 删桶 |
+
 桶里只要还有对象，`r2 bucket delete` 就会失败。删桶之前先把 `backups/` 下的文件清掉（控制台勾选删除，或按 [清理对象](#清理对象) 那条命令逐个删），桶空了再删。
 
-3. **清本地配置**。把本地这份 `wrangler.jsonc` 也删掉，重新 `Copy-Item wrangler.example.jsonc wrangler.jsonc`，然后从 [全新部署](#全新部署) 的第一步开始走。
+3. **清本地配置**。把本地这份 `wrangler.jsonc` 也删掉，重新 `Copy-Item wrangler.example.jsonc wrangler.jsonc`，然后从 [全新部署](#全新部署) 的第一步开始走。连整份代码一起删掉的，重新 clone 一份再复制配置，效果一样。
 
 先解绑的原因很实际：Worker 删掉之后，自定义域名虽然会跟着释放，但 DNS 里那条 CNAME 有时要等一会儿才消失；如果立刻在同一个域名上绑新 Worker，碰到残留记录就会报占用，让人以为没删干净。手动解绑一次，顺序就是确定的。
 
