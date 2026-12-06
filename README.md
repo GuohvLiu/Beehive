@@ -109,6 +109,7 @@ beehive/
 | 已部署过，清数据或推倒重来       | [重置重来](#重置重来)                                    | 10 分钟        |
 | 把授权接进自己的软件             | [接入指南](#接入指南)                                    | 看产品复杂度   |
 | 只想调接口                       | [后端接口](#后端接口)                                    | 10 分钟        |
+| 想给密钥留一份底，怕丢           | [密钥备份](#密钥备份)（可选，不做也能正常用）            | 10 分钟        |
 
 线上部署这一步里，**D1 与 Worker 是分开做的**：D1 落在「建库建表」与「建立存储」，Worker 落在「构建部署」。库先建好、表先建出来，Worker 才连得上，顺序不能反。
 
@@ -389,7 +390,7 @@ Secret，线上用 `npx wrangler secret put` 写入，本地写在 `.dev.vars`�
 
 D1 绑定是 `DB`（`D1Database` 类型），本地开发用占位 `database_id`，wrangler 会把库落到 `.wrangler/` 下，上线前换成真实的。备份落在 R2 绑定 `BACKUP_BUCKET` 上，本地由 wrangler 模拟，线上要自己建桶。
 
-根目录的 `.env.example` 是给自己看的备忘录模板，复制成 `.env` 再填。它不进仓库，程序也不读，只放账号、库 id、`keyId` 这类容易忘的东西；私钥默认不放这里，原因见 [密钥存续](#密钥存续)。
+根目录的 `.env.example` 是给自己看的备忘录模板，复制成 `.env` 再填。它不进仓库，程序也不读，只放账号、库 id、`keyId` 这类容易忘的东西。要不要把私钥也抄一份进去纯属个人选择，做法与丢了之后怎么还原都写在 [密钥备份](#密钥备份)，不做也不影响签发。
 
 用户密码永远不进环境变量。环境变量是部署期配置，用户密码是运行期数据，混在一起会让改密、停用、多用户全部失效。
 
@@ -472,9 +473,9 @@ Cloudflare 没有"到某个金额就自动暂停"的开关，账单告警只是�
 3. 客户端内置的公钥换成新的，发一个版本
 4. 老授权全部重签
 
-因为客户端认的是内置公钥，换钥之后老 `.lic` 在新版客户端里验不过，历史上发出去的授权等于全部作废。所以私钥要抄两处：密码管理器 + 离线介质，`keyId` 一起记下来，客户报问题时对得上号。
+因为客户端认的是内置公钥，换钥之后老 `.lic` 在新版客户端里验不过，历史上发出去的授权等于全部作废。
 
-想再抄一份进根目录 `.env` 不是不行，但要清楚它是明文：截图、误发、网盘同步都会带出去，而程序从来不读它，签发与自检用的始终是 `data/keys` 里的原件与 Worker Secret。更稳的做法是私钥只进密码管理器的加密备注，`.env` 里留个 `keyId` 就够。
+所以私钥最好提前留一份底：具体怎么备份、丢了怎么还原，见 [密钥备份](#密钥备份)。那不是必做项，不备份也能正常签发，只是遇上「本地删了、Worker 也没了」就只能走换钥这条路。
 
 ## 全新部署
 
@@ -626,6 +627,120 @@ npx wrangler r2 object get "beehive-backups/backups/<上面的文件名>" --file
 `r2 object get` 不带 `--remote` 会去查本地模拟桶，报 key 不存在；这是最容易误判的一处。
 
 库还是空的时候备份只有几十字节，正常。备份只含项目与授权，不含账号与会话，恢复后管理员要用脚本重建。
+
+## 密钥备份
+
+**这一节是可选项，不是必选项。** 不备份照样能签发、能验签、能导数据，功能上没有任何差别；只有「本地 `data/keys` 没了、线上 Worker 也没了」这种两头都丢的情况，才会付出换钥的代价。打算长期运营的话，建议花十分钟做一遍，做完这一个顾虑就没了。
+
+### 备份内容
+
+真正需要留底的只有两个文件，在 `apps/api-worker/data/keys/` 下：
+
+| 文件          | 内容             | 泄露后果           | 丢失后果                     |
+| ------------- | ---------------- | ------------------ | ---------------------------- |
+| `private.pem` | Ed25519 私钥     | 别人能伪造任意授权 | 无法再签发，只能换钥         |
+| `public.pem`  | 对应公钥         | 无，本来就要发出去 | 自检和客户端内置的公钥对不上 |
+
+再记一个号码：`keyId`，`node scripts/keygen.mjs` 会打印，形如 `8172af2a6d077d01`。它是公钥哈希的前 16 位，客户报「授权验证失败」时靠它确认是哪一对密钥出的授权。
+
+同时要清楚哪些地方**没有**私钥，别指望在那找到：
+
+- D1 里只有项目、授权、审计、备份记录，签名是拿 Secret 现算的，私钥不落库；
+- Worker 的 Secret 只写不可读，`wrangler secret list` 只给名字，页面和 API 都取不回值；
+- 根目录 `.env` 只是明文备忘，程序从来不读它。
+
+### 备份方式
+
+三种做法，可靠度从高到低，至少做前两种里的一个。
+
+**一、密码管理器加密备注**（最推荐）
+
+新建一条记录，标题写「Beehive 授权私钥」，正文粘私钥全文、公钥全文、`keyId`。pem 是多行文本，备注框能原样保存，取用时也不会被折行搞乱。换机器、重装系统都不影响。
+
+**二、根目录 `.env`**（最方便，但是明文）
+
+先把 pem 折成一行。在 `apps/api-worker` 目录下执行，私钥、公钥各一条：
+
+```powershell
+node -e "const fs=require('fs');process.stdout.write(fs.readFileSync('data/keys/private.pem','utf8').trim().replaceAll('\n','\\n'))"
+node -e "const fs=require('fs');process.stdout.write(fs.readFileSync('data/keys/public.pem','utf8').trim().replaceAll('\n','\\n'))"
+```
+
+屏幕上是一行很长的文本，中间全是 `\n` 字面量，这是正常的。按 `.env.example` 复制出 `.env`，把这两行分别放进 `LICENSE_PRIVATE_KEY="…"` 与 `LICENSE_PUBLIC_KEY="…"`，`KEY_ID` 一并写上。
+
+单行格式还有个好处：这一行可以原样粘给 `npx wrangler secret put`，以后重建 Worker 不用再折一次。
+
+`.env` 在 `.gitignore` 第 5 行，不参与构建、不会被部署、`git log` 里查不到。但它是明文：别放进 OneDrive、iCloud 这类同步目录，别截图，别发聊天工具。
+
+**三、离线介质**
+
+U 盘存一份，或者打印一张纸放抽屉。适合当最后一道保险——账号被封、机房搬家、云上东西全没了的时候，只有它还在。
+
+**不要做的**：提交进仓库（私有库也不行）、写进代码注释、贴进工单或群聊、传网盘公开链接。
+
+### 核对密钥
+
+备份完核对一次，确认手里这份和线上是同一对。在仓库根目录执行：
+
+```powershell
+node -e "const c=require('crypto'),fs=require('fs');const p=fs.readFileSync('apps/api-worker/data/keys/public.pem');console.log(c.createHash('sha256').update(c.createPublicKey(p).export({type:'spki',format:'der'})).digest('hex').slice(0,16))"
+```
+
+打印的 16 位应该与 `KEY_ID` 一模一样。对不上说明拿的是另一对密钥，先查清楚再往下走，别急着签发。
+
+### 三种情况
+
+丢的东西不同，救法也不同。先对号再动手。这三种情况都**不要重跑 `npm run setup:local`**——库里有数据时它会重写 `.dev.vars`，还会让你重设管理员密码。
+
+#### 本地丢失
+
+`reset:local` 清过头、换电脑、手滑删了目录，`data/keys` 空了，但备份还在。
+
+1. 在仓库根目录还原，把 `.env` 里那两行拆回两个 pem：
+
+```powershell
+node -e "const fs=require('fs');const q=String.fromCharCode(34);const t=fs.readFileSync('.env','utf8').split(/\r?\n/);const g=k=>{const l=t.find(x=>x.startsWith(k));const a=l.indexOf(q);return l.slice(a+1,l.lastIndexOf(q))};const u=s=>s.split('\\n').join('\n');fs.mkdirSync('apps/api-worker/data/keys',{recursive:true});fs.writeFileSync('apps/api-worker/data/keys/private.pem',u(g('LICENSE_PRIVATE_KEY'))+'\n');fs.writeFileSync('apps/api-worker/data/keys/public.pem',u(g('LICENSE_PUBLIC_KEY'))+'\n')"
+```
+
+2. 按上一节核对 `keyId`，对得上才算还原成功。
+3. 本地开发还要同步 `apps/api-worker/.dev.vars`：它也是两行单行转义，内容和 `.env` 那两行完全相同。只在线上用不到这步。
+4. 收尾自检：
+
+```powershell
+cd apps/api-worker
+node scripts/license-selftest.mjs
+```
+
+能跑通，说明私钥可用、公钥匹配，签发链路是通的。
+
+#### 线上丢失
+
+删过 Worker、覆盖过 Secret、换过 Cloudflare 账号，本地 pem 还在，线上那份没了。
+
+```powershell
+cd apps/api-worker
+node -e "const fs=require('fs');process.stdout.write(fs.readFileSync('data/keys/private.pem','utf8').trim().replaceAll('\n','\\n'))"
+npx wrangler secret put LICENSE_PRIVATE_KEY
+node -e "const fs=require('fs');process.stdout.write(fs.readFileSync('data/keys/public.pem','utf8').trim().replaceAll('\n','\\n'))"
+npx wrangler secret put LICENSE_PUBLIC_KEY
+npx wrangler secret list
+```
+
+每条 `secret put` 会等你在提示符后粘贴，把上一条命令输出的整行粘进去回车即可。最后一条应看到两个名字。Secret 写完立即生效，不用重新部署；稳妥起见签发一份 `.lic` 验一下。
+
+#### 全部丢失
+
+本地、`.env`、Worker Secret 三处都没有了——**找不回来**，只能换钥：
+
+1. `node scripts/keygen.mjs --force` 生成新的一对，记下新的 `keyId`
+2. 两条 Secret 重写
+3. 客户端内置的公钥换成新的，重新发版
+4. 老授权逐份重签
+
+### 换钥后果
+
+客户端只认自己内置的那把公钥。换钥之后，老 `.lic` 在新版客户端里一律验不过，等于已经发出去的授权全部作废。所以备份要趁早——这一节虽然可选，但真到用的时候，它是唯一能避免「老客户全部重签」的动作。
+
 
 ## 重置重来
 
