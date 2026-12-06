@@ -1,11 +1,8 @@
 # 蜂巢平台 · Beehive
 
 [![CI](https://github.com/GuohvLiu/beehive/actions/workflows/ci.yml/badge.svg)](https://github.com/GuohvLiu/beehive/actions/workflows/ci.yml)
-
 [![License](https://img.shields.io/badge/license-MIT-1f2329.svg)](LICENSE)
-
 [![Node](https://img.shields.io/badge/node-%E2%89%A522.12-3c873a.svg)](https://nodejs.org)
-
 [![PRs](https://img.shields.io/badge/PRs-welcome-1f2329.svg)](CONTRIBUTING.md)
 
 软件授权平台。登记项目，按机器指纹签发 RSA 签名的 `.lic` 授权文件，管理有效期、授权数量、吊销与备份。
@@ -40,11 +37,11 @@
 ## 项目目录
 
 - [基本功能](#基本功能)
-- [技术栈](#技术栈)
+- [技术选型](#技术选型)
 - [仓库结构](#仓库结构)
 - [快速开始](#快速开始)
 - [首次使用](#首次使用)
-- [客户端验签](#客户端验签)
+- [验签说明](#验签说明)
 - [常用命令](#常用命令)
 - [环境变量](#环境变量)
 - [数据落点](#数据落点)
@@ -73,7 +70,7 @@
 - **界面**：中英双语、浅色与深色主题、桌面三档响应式、PWA 可安装。
 - **防护**：接口与静态资源都下发 CSP、nosniff、禁止嵌入等响应头；全站 `noindex` 不进搜索引擎；`/api/*` 一律不缓存。
 
-## 技术栈
+## 技术选型
 
 | 层   | 选型                                                                                                |
 | ---- | --------------------------------------------------------------------------------------------------- |
@@ -161,7 +158,7 @@ npm run reset:local
 
 机器指纹由你的客户端自己算，服务端只存字符串、比字符串。它取什么值（主板序列号、网卡 MAC、磁盘 ID 的组合）由客户端决定，长度上限 128 个字符。
 
-## 客户端验签
+## 验签说明
 
 授权文件是明文 JSON，验签只需要公钥。下面这段可以直接放进 Node 客户端：
 
