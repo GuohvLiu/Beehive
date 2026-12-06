@@ -43,8 +43,9 @@
 - [常用命令](#常用命令)
 - [环境变量](#环境变量)
 - [数据落点](#数据落点)
-- [部署云端](#部署云端)
-- [部署实操](#部署实操)
+- [部署导览](#部署导览)
+- [全新部署](#全新部署)
+- [重置重来](#重置重来)
 - [后端接口](#后端接口)
 - [常见问题](#常见问题)
 - [开发约定](#开发约定)
@@ -95,16 +96,27 @@ beehive/
 
 `apps/web` 里按职责分层：`pages` 页面、`layouts` 与 `components/layout` 外壳、`components/ui` 通用控件、`stores` 状态、`api` 接口封装、`locales` 语言包、`assets/styles` 样式底座。
 
+仓库里的 `apps/api-worker/wrangler.example.jsonc` 是部署模板，里面全是占位值。真正的 `wrangler.jsonc` 带自己的库 id、域名与路由，被 `.gitignore` 排除，只在本地存在。两者只差这几行，其余（入口、兼容日期、静态资源、定时任务、变量名）完全一致。
+
 ## 快速开始
 
-需要 Node ≥ 22.12（根目录 `.nvmrc` 写的是 22），包管理器用 npm。
+需要 Node ≥ 22.12（根目录 `.nvmrc` 写的是 22），包管理器用 npm。Windows 用 PowerShell，macOS 与 Linux 把 `Copy-Item` 换成 `cp`。
 
 ```powershell
 git clone https://github.com/GuohvLiu/beehive.git
 cd beehive
 npm install
+Copy-Item apps/api-worker/wrangler.example.jsonc apps/api-worker/wrangler.jsonc
 npm run setup:local
 ```
+
+### 复制配置
+
+第三步不能省。`setup:local` 与 `dev:api` 都要读 `wrangler.jsonc`，缺了会直接报找不到配置文件。
+
+本地开发不需要改这个文件：`database_id` 留着全零，wrangler 会把库落到 `.wrangler/` 里；`APP_ORIGIN` 是 `http://localhost:5173`，正好对上 Vite。要上线时才换成真实的库 id、域名和路由，见 [全新部署](#全新部署)。
+
+这个副本不会进仓库。所以你 `git status` 永远是干净的，`git pull` 也不会跟你本地那份打架。
 
 ### 生成内容
 
@@ -139,6 +151,8 @@ npm run reset:local
 ```
 
 删掉 `.wrangler`、`data`、`.dev.vars`、`dist`，回到刚 clone 的样子，之后重新 `setup:local` 即可。密钥对会重新生成，之前签出的 `.lic` 用新公钥验不过，本地开发无所谓。
+
+`wrangler.jsonc` 不在删除清单里，本地配置会留着，再跑一遍不用重新复制。
 
 ## 首次使用
 
@@ -290,7 +304,7 @@ if (can(FEATURES.reportExport)) app.get('/report/export', exportHandler)
 | --------------------- | ---------------------------------------------------------------- |
 | `npm install`         | 装全部 workspace 依赖                                            |
 | `npm run setup:local` | 生成密钥、`.dev.vars`、建表、建管理员                            |
-| `npm run reset:local` | 清掉本地运行产物，回到刚 clone 的状态                            |
+| `npm run reset:local` | 清掉本地运行产物，回到刚 clone 的状态（不动 `wrangler.jsonc`）   |
 | `npm run dev:api`     | 起后端（3100），起前先跑本地环境检查                             |
 | `npm run dev:web`     | 起前端（5173）                                                   |
 | `npm run build:web`   | 类型检查 + 打包，产物在 `apps/web/dist`                          |
@@ -316,17 +330,17 @@ if (can(FEATURES.reportExport)) app.get('/report/export', exportHandler)
 
 后端与运维脚本（`apps/api-worker`）：
 
-| 命令                                              | 作用                                       |
-| ------------------------------------------------- | ------------------------------------------ |
-| `npm run dev`                                     | `wrangler dev --port 3100`                 |
-| `npm run deploy`                                  | `wrangler deploy`，上 Cloudflare           |
-| `node scripts/keygen.mjs [--force]`               | 生成密钥对，写 `data/keys`，打印 `keyId`   |
-| `node scripts/seed-admin.mjs <用户名> <密码>`     | 打印建号 SQL，交给 `wrangler d1 execute`   |
-| `node scripts/set-password.mjs <用户名> <新密码>` | 打印改密 SQL                               |
+| 命令                                              | 作用                                     |
+| ------------------------------------------------- | ---------------------------------------- |
+| `npm run dev`                                     | `wrangler dev --port 3100`               |
+| `npm run deploy`                                  | 等于 `npx wrangler deploy`，上 Cloudflare |
+| `node scripts/keygen.mjs [--force]`               | 生成密钥对，写 `data/keys`，打印 `keyId` |
+| `node scripts/seed-admin.mjs <用户名> <密码>`     | 打印建号 SQL，交给 `wrangler d1 execute` |
+| `node scripts/set-password.mjs <用户名> <新密码>` | 打印改密 SQL                             |
 | `node scripts/license-selftest.mjs`               | 用本机密钥跑签名与验签，验证改一字节即失败 |
 | `node scripts/check-local.mjs`                    | 检查本地环境是否齐备（`dev:api` 自动调用） |
 
-数据库操作统一走 wrangler，本地加 `--local`，线上加 `--remote`：
+数据库操作统一走 wrangler，本地加 `--local`，线上加 `--remote`。所有 wrangler 命令都读当前目录的 `wrangler.jsonc`，所以先 `cd apps/api-worker`：
 
 ```powershell
 cd apps/api-worker
@@ -337,7 +351,7 @@ npx wrangler d1 execute beehive --local --command "SELECT username, role, status
 
 ## 环境变量
 
-Worker 侧，写在 `apps/api-worker/wrangler.jsonc` 的 `vars`：
+Worker 侧，写在 `apps/api-worker/wrangler.jsonc` 的 `vars`（仓库里对应的是 `wrangler.example.jsonc` 模板）：
 
 | 变量                    | 说明                                                                                          |
 | ----------------------- | --------------------------------------------------------------------------------------------- |
@@ -371,55 +385,99 @@ apps/api-worker/.wrangler/state/v3/d1/miniflare-D1DatabaseObject/<hash>.sqlite
 
 密码进库前变成 `pbkdf2_sha256$迭代次数$盐base64$哈希base64` 四段字符串，迭代次数随串保存，调高策略不影响老账号；明文不落盘、不进日志。
 
-## 部署云端
+## 部署导览
 
-线上是单个 Worker 同时发静态资源和 `/api`，同源、无跨域、Cookie 不用额外配置。
+线上是单个 Worker 同时发静态资源和 `/api`，同源、无跨域、Cookie 不用额外配置。整站只有三件东西：一个 Worker、一个 D1 库、一个 R2 桶，再加两条 Secret。
 
-1. `npx wrangler d1 create beehive`，把返回的 `database_id` 写进 `wrangler.jsonc`
-2. `npx wrangler r2 bucket create beehive-backups` 建备份桶，名字与 `r2_buckets` 里的 `bucket_name` 一致
-3. `npx wrangler d1 execute beehive --remote --file=migrations/0001_init.sql`，再跑 `0002_ops.sql`，云端建表
-4. 用 `apps/api-worker/scripts/seed-admin.mjs` 生成建号 SQL，`--remote` 执行一次
-5. `npx wrangler secret put LICENSE_PRIVATE_KEY` 与 `LICENSE_PUBLIC_KEY` 写入密钥对
-6. `APP_ORIGIN` 改成正式域名，补上 `assets`（指向 `apps/web/dist`）与 `routes`，`npm run build:web` 后 `npx wrangler deploy`
+### 两条路线
 
-定时备份靠 `wrangler.jsonc` 里的 `triggers.crons: ["0 18 * * *"]`，UTC 18:00 即北京时间 02:00，部署后自动生效，不用额外开 Cron Trigger。
+先看自己属于哪一种，别混着走：
 
-改密码走 `apps/api-worker/scripts/set-password.mjs`，它只打印 SQL，真正执行的是 `wrangler d1 execute`，所以本地和线上是同一套流程，只是 `--local` 与 `--remote` 的区别。日常改密不必动命令行，登录后在右上角菜单里改。
+| 你的状态                               | 走哪一节              | 结果                                        |
+| -------------------------------------- | --------------------- | ------------------------------------------- |
+| 第一次部署，Cloudflare 里还没有这个站   | [全新部署](#全新部署) | 新建 Worker、D1、R2 桶、两条 Secret         |
+| 已经部署过，想清数据或推倒重来         | [重置重来](#重置重来) | 清空库、换库，或删光资源重新走一遍          |
 
-安全响应头不用额外配置：静态资源那套随 `apps/web/public/_headers` 一起被构建到 `dist`，接口那套在 Worker 的 `securityHeaders` 中间件里。`robots.txt` 也是全站 Disallow，Build 产物里已经带上。
+第一次上手按这个顺序读，每一步都是上一步的前提：
 
-## 部署实操
+1. [复制配置](#复制配置)：把模板复制成自己的 `wrangler.jsonc`
+2. [建库建表](#建库建表)：创建 D1 并把 id 填回配置，然后建七张表
+3. [建立存储](#建立存储)：创建 R2 桶，备份才落得下
+4. [生成密钥](#生成密钥)：本地生成签发身份，记下 `keyId`
+5. [建立账号](#建立账号)：写进第一个管理员
+6. [写入密钥](#写入密钥)：把两把 pem 写进 Worker Secret
+7. [构建部署](#构建部署)：构建前端、发布 Worker
+8. [绑定域名](#绑定域名)：换成自己的域名，`APP_ORIGIN` 同步改
+9. [上线验收](#上线验收)：按清单逐条打勾
+10. [备份验证](#备份验证)：确认定时备份真的在跑
 
-上一节是顺序概览，这一节是逐条命令，从空账号走到线上可用。除特别说明外，命令都在 `apps/api-worker` 目录下执行，Windows 用 PowerShell。
+D1 和 Worker 是两件独立的事：**D1 先建好并建表，Worker 才连得上**；Worker 只是代码，删掉重建不影响库里的数据。反过来说，库删了，Worker 还活着也没用，页面会一路报错。
+
+### 免费额度
+
+这套东西在免费额度里跑得开，前提是别升级计划。Cloudflare 免费额度用超之后的行为，两种产品完全相反：
+
+| 资源          | 免费上限                       | 到量之后                                   |
+| ------------- | ------------------------------ | ------------------------------------------ |
+| Worker 请求   | 10 万次 / 天                   | 直接返回错误，站点停摆到次日 0 点（UTC）   |
+| D1 行读       | 500 万行 / 天                  | 查询报错，UTC 零点重置，数据不受影响       |
+| D1 行写       | 10 万行 / 天                   | 同上，写不进去                             |
+| D1 存储       | 5 GB（账号内所有库合计）       | 不能再插入、建表、建索引                   |
+| R2 存储       | 10 GB-月                       | 按量计费，没有熔断                         |
+| R2 操作       | A 类 100 万、B 类 1000 万 / 月 | 按量计费                                   |
+
+所以有两条结论：
+
+- **Workers Free 计划是一道硬闸。** D1 从 2026 年 9 月起对免费计划强制日限额：读到量或写到量，查询直接失败并给你发邮件，不会自动升级、不会自动扣费。Worker 请求到 10 万次/天同样直接停。只要不主动升级到 Workers Paid，就不存在"用超了突然收钱"的路径。
+- **R2 是免费额度 + 超额计费，没有硬停。** 它需要绑支付方式才能开通，超了按量算。好在这套系统的备份一天一份、每份几十 KB、只留 14 天，离 10 GB 差着好几个数量级，正常用不会产生费用。
+
+Cloudflare 没有"到某个金额就自动暂停"的开关，账单告警只是邮件提醒，不会拦流量。真要更保险，可以做两层自建护栏（都要改代码，属于可选增强）：在 Worker 里按天计数，超过自定阈值直接返回 `4290` 并写审计；或者把运维页的备份状态接进外部监控。现阶段不做也安全。
+
+### 密钥存续
+
+私钥只有两个地方会有：本地 `apps/api-worker/data/keys/private.pem`，和线上 Worker 的 `LICENSE_PRIVATE_KEY` Secret。**数据库里没有，`.env` 里也没有。**
+
+于是"本地私钥丢了、但有 `.env` 和云端数据库，能不能找回"的答案是：**找不回来**。
+
+- `.env` 存的是账号、密码、库 id、`keyId`，都是标识，不是密钥本身；
+- D1 里只有项目、授权、审计这些业务记录，签名是用 Secret 现算的，私钥不落库；
+- Cloudflare 的 Secret 只写不可读，`wrangler secret list` 只给名字，页面和 API 都取不回值。
+
+还有一线余地：只要那个 Worker 还在跑、Secret 没被动过，**线上仍然能正常签发**，客户端验签也不受影响，业务不断。要抢救成文件，只能临时加一个仅管理员可调用的导出接口把 pem 打出来，导出完立刻删掉接口再部署一次——这是应急手段，别长期留着。
+
+真正取不回来的情况（Worker 删了、Secret 被覆盖、换账号重来），只剩换钥一条路：
+
+1. `node scripts/keygen.mjs --force` 生成新密钥对，新的 `keyId`
+2. `npx wrangler secret put LICENSE_PRIVATE_KEY` 与 `LICENSE_PUBLIC_KEY` 两把一起重写
+3. 客户端内置的公钥换成新的，发一个版本
+4. 老授权全部重签
+
+因为客户端认的是内置公钥，换钥之后老 `.lic` 在新版客户端里验不过，历史上发出去的授权等于全部作废。所以私钥要抄两处：密码管理器 + 离线介质，`keyId` 一起记下来，客户报问题时对得上号。
+
+## 全新部署
+
+从空账号走到线上可用。除特别说明外，命令都在 `apps/api-worker` 目录下执行，Windows 用 PowerShell。
 
 ### 前置准备
 
-- Cloudflare 账号已登录：`npx wrangler whoami` 能看到账号名与 Account ID
-- R2 已在控制台开通：Dashboard → R2 → 开通，需要绑支付方式，免费额度每月 10 GB，正常用量不产生费用
-- 要绑自有域名，先把域名托管到同一个账号
+- Node ≥ 22.12 已装好
+- Cloudflare 账号已登录：`npx wrangler login`，之后 `npx wrangler whoami` 能看到账号名与 Account ID
+- R2 已在控制台开通（Dashboard → R2 → 开通，需要绑支付方式，免费用量见 [免费额度](#免费额度)）
+- 要绑自有域名，先把域名托管到同一个账号；没有域名也能先用 `*.workers.dev` 跑通
 
-### 建库建桶
+### 建库建表
+
+先建库。这一步产出 `database_id`，它是 Worker 连库的唯一凭据：
 
 ```powershell
 npx wrangler d1 create beehive
-npx wrangler r2 bucket create beehive-backups
 ```
 
-第一条会打印 `database_id`，填进 `wrangler.jsonc` 的 `d1_databases[0].database_id`，替换那串全零占位。桶名必须和 `r2_buckets` 里的 `bucket_name` 一致，写错定时备份会一直失败。
+把打印出来的 `database_id` 填进 `wrangler.jsonc` 的 `d1_databases[0].database_id`，替换那串全零占位。
 
-验收：`npx wrangler d1 list` 有 `beehive`，`npx wrangler r2 bucket list` 有 `beehive-backups`。
+**这一步漏了，后面会出现很迷惑的现象**：`npx wrangler d1 execute beehive --remote --command "SELECT 1"` 能跑（它按库名解析），但 `--file` 导入会报 `7404 / The database 00000000-... could not be found`（导入接口直接拿 id 拼地址），Worker 运行时的查询也会失败。
 
-### 生成密钥
-
-```powershell
-node scripts/keygen.mjs
-```
-
-打印私钥路径、公钥路径和 `keyId`。私钥立刻复制到仓库外两处保存（密码管理器 + 离线备份），`keyId` 记下来，客户侧排查问题时对得上号。
-
-线上 Secret 必须与这对密钥完全一致，否则本地签的授权线上验不过，线上签的客户也验不过。密钥丢了不用重新部署，但要重签所有授权。
-
-### 云端建表
+然后建表：
 
 ```powershell
 npx wrangler d1 execute beehive --remote --file=migrations/0001_init.sql
@@ -428,6 +486,29 @@ npx wrangler d1 execute beehive --remote --command "SELECT group_concat(name, ',
 ```
 
 验收：表名里有 `users`、`sessions`、`projects`、`licenses`、`login_attempts`、`audit_logs`、`backup_runs` 七张。`_cf_KV` 是平台自带的，不算在内。
+
+注意导入语句不返回行时，屏幕上只有一句 `Executed 1 command`，看着像成功也可能一行没写。所以验收一律用 `SELECT` 数一遍，不要看那句提示。
+
+### 建立存储
+
+```powershell
+npx wrangler r2 bucket create beehive-backups
+npx wrangler r2 bucket list
+```
+
+桶名必须和 `wrangler.jsonc` 里 `r2_buckets[0].bucket_name` 一致，写错定时备份会一直失败，但站点本身照常跑，很容易被忽略。
+
+一个桶只绑一次。`r2_buckets` 里出现两条同名的 `BACKUP_BUCKET`，部署会报 `binding ... duplicate`。
+
+### 生成密钥
+
+```powershell
+node scripts/keygen.mjs
+```
+
+打印私钥路径、公钥路径和 `keyId`。私钥立刻复制到仓库外两处保存（密码管理器 + 离线备份），`keyId` 记下来。
+
+这对密钥就是你的签发身份：`.lic` 用私钥签，客户端用公钥验。它的丢失后果和抢救办法在 [密钥存续](#密钥存续) 里，部署完再读一遍不迟。
 
 ### 建立账号
 
@@ -439,6 +520,8 @@ npx wrangler d1 execute beehive --remote --command "SELECT username, role, statu
 ```
 
 验收：一行 `admin | admin | active`。`seed-admin.sql` 里是密码哈希，跑完就删，别留在磁盘上。密码用单引号包住，里面有 `$` 也不会被 PowerShell 展开。
+
+第一个管理员只能这样产生，界面上造不出第二个管理员。之后加人走账号管理页，加出来的都是普通用户。
 
 ### 写入密钥
 
@@ -453,25 +536,11 @@ npx wrangler secret put LICENSE_PRIVATE_KEY
 
 验收：`npx wrangler secret list` 两个名字都在；只有名字，值取不回来，这也正是它比 `vars` 安全的地方。
 
-### 配置部署
+两把必须是同一对。只换其中一把，签发时自检就会报 `5202`。
 
-`wrangler.jsonc` 要补三处：真实的 `database_id`、静态资源、线上来源。
+### 构建部署
 
-```jsonc
-"assets": {
-  "directory": "../web/dist",
-  "not_found_handling": "single-page-application",
-  "run_worker_first": ["/api/*"]
-},
-"vars": {
-  "DB_DRIVER": "d1",
-  "APP_ORIGIN": "https://你的域名",
-  "SESSION_TTL_HOURS": "12",
-  "BACKUP_RETENTION_DAYS": "14"
-}
-```
-
-`assets` 让 Worker 直接发前端产物，`/api/*` 才进 Hono；不写 `run_worker_first` 的话静态资源优先，`/api` 会被 404 吞掉。`APP_ORIGIN` 是 Cookie 的同源判据，必须和用户实际访问的地址一字不差。
+先把前端构建出来，再发布 Worker。前端必须先有产物，Worker 的 `assets` 指向 `../web/dist`，目录是空的会部署失败或者发出去一个白页。
 
 ```powershell
 cd F:\CodingMan\Beehive
@@ -480,31 +549,174 @@ cd apps/api-worker
 npx wrangler deploy
 ```
 
-验收：`npx wrangler deployments list` 有这次记录，Worker 默认域名打开是登录页，`/api/health` 返回 `"db":"up"`。
+- `npm run build:web` 在根目录跑，做类型检查并输出到 `apps/web/dist`
+- `npx wrangler deploy` 必须在 `apps/api-worker` 下跑，因为 `wrangler.jsonc` 在这个目录。在根目录跑会找不到配置
+- `npm run deploy` 与 `npx wrangler deploy` 完全等价，前者只是 `package.json` 里的一条脚本。两者都写在这里，是因为不少人搜到的是后一种写法
+- CI 只做 `--dry-run` 校验，不会替你部署。发布永远是本地这条命令
+
+部署前再确认三处：`database_id` 已换成真实值、`APP_ORIGIN` 是实际访问地址、`routes` 只在绑定域名之后才加。
+
+验收：部署输出里有 Version ID、`env.DB` / `env.BACKUP_BUCKET` 绑定、静态资源数量、`schedule: 0 18 * * *`；`npx wrangler deployments list` 能看到这次记录。
 
 ### 绑定域名
 
-控制台 → Workers & Pages → `beehive-api` → Settings → Domains & Routes → Add → Custom domain，填自己的域名。域名在同一账号下会自动加 DNS 记录并签证书，一两分钟生效。
+两种写法选一种：
 
-验收：`https://你的域名/api/health` 返回 JSON，页面登录成功，DevTools 的 Cookies 里有会话 Cookie。
+- 配置里写死：在 `wrangler.jsonc` 加 `"routes": [{ "pattern": "你的域名", "custom_domain": true }]`，再 `npx wrangler deploy` 一次。域名在同一账号下会自动加 DNS 记录并签证书
+- 控制台点：Workers & Pages → `beehive-api` → Settings → Domains & Routes → Add → Custom domain
+
+绑定之后把 `APP_ORIGIN` 改成 `https://你的域名`，**必须再部署一次**，`vars` 的改动不会自己生效。`APP_ORIGIN` 是 Cookie 的同源判据，和实际访问地址差一个 `www` 都会导致登录成功却立刻掉线。
+
+想只走自有域名、关掉 `*.workers.dev`，加 `"workers_dev": false` 与 `"preview_urls": false` 再部署。
+
+验收：`https://你的域名/api/health` 返回 JSON，页面能打开登录页，DevTools 的 Cookies 里有会话 Cookie。
+
+### 上线验收
+
+按顺序打勾，任何一条不过就先解决再往下：
+
+```powershell
+Invoke-RestMethod https://你的域名/api/health
+Invoke-WebRequest https://你的域名/api/projects -SkipHttpErrorCheck | Select-Object StatusCode
+```
+
+- `/api/health` 返回 `{"code":0,...}` 且 `db` 为 `up`
+- `/api/projects` 不带 Cookie 返回 401
+- 用 admin 登录，能进看板
+- 刷新页面不掉登录，Cookie 带 `HttpOnly`
+- 运维页显示数据库连接正常、备份状态、到期提醒
+- `/licenses` 直接访问也能打开（单页应用回退正常，不是 404）
+- 响应头里有 `X-Frame-Options`、`nosniff`、`no-referrer`
 
 ### 备份验证
 
-cron 随 `triggers.crons` 一起生效，不用单独开。想立刻确认：
+cron 随 `triggers.crons` 一起生效，不用单独开：
 
-- 控制台 → Worker → Triggers，Cron Triggers 里能看到 `0 18 * * *`
+```powershell
+npx wrangler d1 execute beehive --remote --command "SELECT trigger, status, size, storage_key, created_at FROM backup_runs ORDER BY created_at DESC LIMIT 3"
+npx wrangler r2 object get "beehive-backups/backups/<上面的文件名>" --file=beehive-test.json --remote
+```
+
 - 运维页点「立即备份」，或等北京时间 02:00
-- `npx wrangler d1 execute beehive --remote --command "SELECT status, size, created_at FROM backup_runs ORDER BY created_at DESC LIMIT 3"`
-- R2 桶里出现当天的 JSON
+- `backup_runs` 出现一行 `manual` 或 `cron`，`status = ok`
+- 用 `--remote` 能把对象取回本地，内容里能看到 `version`、`exportedAt`、`projects`、`licenses`
 
-### 常见报错
+`r2 object get` 不带 `--remote` 会去查本地模拟桶，报 key 不存在；这是最容易误判的一处。
 
-- `no such table`：迁移没跑，或者漏了 `--remote` 跑到了本地库
-- `5202 密钥不匹配`：Secret 里的公私钥不是一对，两把一起重写
-- 部署提示 `binding ... duplicate`：`r2_buckets` 里同一个桶写了两遍，只留 `BACKUP_BUCKET` 那条
-- 页面 404 但 `/api/health` 正常：`assets.directory` 路径不对，或者忘了先 `npm run build:web`
-- 登录成功却立刻掉线：`APP_ORIGIN` 和实际访问域名不一致，Cookie 被 SameSite 拦下
-- 备份一直失败但站点正常：桶没建或名字不符，`backup_runs` 里会有 `status = fail` 的记录
+库还是空的时候备份只有几十字节，正常。备份只含项目与授权，不含账号与会话，恢复后管理员要用脚本重建。
+
+## 重置重来
+
+已经部署过，想把测试数据抹掉、或者整套推倒重来。先分清三种力度，别一上来就删库。
+
+### 适用场景
+
+| 你的目的                             | 用哪一节                  | 会不会换库 id |
+| ------------------------------------ | ------------------------- | ------------- |
+| 只清测试数据，保留域名和部署         | [清空数据](#清空数据)     | 不会          |
+| 想换个库名或重建库                   | [换库重来](#换库重来)     | 会            |
+| 想体验新人全流程，全部从零           | [全删重来](#全删重来)     | 会            |
+
+### 清空数据
+
+这是最常用的：验收、试签发、测试吊销之后，把业务数据清干净，当成正式项目开始用。表结构不动，不用重跑迁移，也不用重新部署。
+
+先把旧备份的键记下来，清表之后就查不到了：
+
+```powershell
+npx wrangler d1 execute beehive --remote --command "SELECT storage_key FROM backup_runs"
+```
+
+然后按外键顺序清表，先子后父：
+
+```powershell
+$sql = @"
+DELETE FROM licenses;
+DELETE FROM projects;
+DELETE FROM sessions;
+DELETE FROM login_attempts;
+DELETE FROM audit_logs;
+DELETE FROM backup_runs;
+DELETE FROM users;
+"@
+Set-Content -Path "$env:TEMP\bh-reset.sql" -Value $sql -Encoding utf8
+npx wrangler d1 execute beehive --remote --yes --file="$env:TEMP\bh-reset.sql"
+Remove-Item "$env:TEMP\bh-reset.sql"
+```
+
+为什么不能一条条删：授权只有「吊销」，没有删除接口，吊销记录会永久留下；项目挂过授权就删不掉；审计与登录记录本来就没有删除入口。想干净只有整表清空这一条路。
+
+### 重建账号
+
+清表把管理员也删了，必须补回来：
+
+```powershell
+node scripts/seed-admin.mjs admin '你的密码' > data/seed-admin.sql
+npx wrangler d1 execute beehive --remote --yes --file=data/seed-admin.sql
+Remove-Item data/seed-admin.sql
+npx wrangler d1 execute beehive --remote --command "SELECT username, role, status FROM users"
+```
+
+新账号的 id 是新的 UUID，跟原来不同，不影响登录和权限。
+
+### 清理对象
+
+R2 里还躺着测试期间的备份，按文件名删掉：
+
+```powershell
+npx wrangler r2 object delete "beehive-backups/backups/<文件名>" --remote
+```
+
+也可以到控制台 R2 → `beehive-backups` 里勾选删除。删完运维页会显示「从未备份」，等下一个 02:00 cron 跑一次就恢复。
+
+### 换库重来
+
+想保留旧库做对照、或者旧库被写坏，就换一个新库：
+
+```powershell
+npx wrangler d1 create beehive-v2
+```
+
+把新的 `database_id` 换进 `wrangler.jsonc`（`database_name` 也可以一起改成 `beehive-v2`），然后走一遍 [建库建表](#建库建表) 与 [建立账号](#建立账号)。Secret 不用动，密钥还是那一对。最后：
+
+```powershell
+cd F:\CodingMan\Beehive
+npm run build:web
+cd apps/api-worker
+npx wrangler deploy
+```
+
+确认新库能用之后再删旧的：`npx wrangler d1 delete beehive`。旧库留着也不花钱，只是列表里多一条。
+
+### 全删重来
+
+模拟新人、或者彻底换一套身份时用。顺序是先删 Worker，再删库和桶：
+
+```powershell
+npx wrangler delete                     # 删 Worker，自定义域会一起释放
+npx wrangler d1 delete beehive          # 删库，数据不可恢复
+npx wrangler r2 bucket delete beehive-backups
+```
+
+三个资源删干净之后，把本地这份 `wrangler.jsonc` 也删掉，重新 `Copy-Item wrangler.example.jsonc wrangler.jsonc`，然后从 [全新部署](#全新部署) 的第一步开始走。
+
+**Worker 删掉，两条 Secret 一起没了。** 如果本地没有私钥，这一步之后就再也签不出与旧授权同 `keyId` 的授权了。全删之前先确认 `data/keys/private.pem` 有备份。
+
+### 复位核对
+
+清完跑一条汇总，四个数对得上才算复位成功：
+
+```powershell
+npx wrangler d1 execute beehive --remote --command "SELECT (SELECT COUNT(*) FROM users) AS u, (SELECT COUNT(*) FROM projects) AS p, (SELECT COUNT(*) FROM licenses) AS l, (SELECT COUNT(*) FROM audit_logs) AS a, (SELECT COUNT(*) FROM backup_runs) AS b"
+```
+
+期望 `u=1, p=0, l=0, a=0, b=0`。然后回到站点，旧会话已经失效，会跳到登录页，用 admin 重新登录，看板应该全是 0。
+
+几点要提前知道：
+
+- 密钥没换，所以之前签出去的测试 `.lic` 依然能验签通过，只是后台查不到记录，也没法吊销
+- 表还在，不用跑迁移；`_cf_KV` 是平台自己的，不用管
+- 如果只想清掉某一年的审计，现有界面做不到，只能整表清空
 
 ## 后端接口
 
@@ -538,10 +750,22 @@ cron 随 `triggers.crons` 一起生效，不用单独开。想立刻确认：
 本地库是空的。`npm run setup:local` 会把表补上；如果刚跑过 `reset:local`，跑一次 `setup:local` 就行。
 
 **`dev:api` 起不来，提示缺文件**
-这就是 `check-local.mjs` 在拦你，它会把缺的那一项和该跑的命令都打出来。常见是 `.dev.vars` 或 `data/keys` 被 `reset:local` 清了。
+这就是 `check-local.mjs` 在拦你，它会把缺的那一项和该跑的命令都打出来。常见是 `.dev.vars`、`data/keys` 被 `reset:local` 清了，或者刚 clone 还没复制 `wrangler.jsonc`。
+
+**部署成功，打开就报 7404 或查不到库**
+`wrangler.jsonc` 里的 `database_id` 还是全零占位。换成 `npx wrangler d1 create` 返回的真实 id 再部署一次。注意 `--command` 查询可能看起来正常，因为它按库名解析，别被这一点骗过去。
+
+**改了 `wrangler.jsonc` 没生效**
+`vars`、`routes`、`assets` 都是部署期配置，改完要重新 `npx wrangler deploy`；本地 `wrangler dev` 要重启进程。
 
 **签发报 `5202`（密钥不匹配）**
 私钥和公钥不是一对，通常是只换了其中一个。本地重跑 `setup:local`（已有密钥会沿用，需要换就删掉 `data/keys` 再跑），线上重新 `wrangler secret put` 两把都写。
+
+**本地私钥丢了，能靠 `.env` 和数据库找回吗**
+不能。`.env` 只有账号与库 id，D1 不存私钥，Secret 只写不可读。只要 Worker 还在就能继续签，但要落地成文件只能临时加导出接口。详见 [密钥存续](#密钥存续)。
+
+**免费额度用超了会不会突然扣钱**
+Workers Free 与 D1 免费层是硬停：到量直接报错，不扣费。R2 是免费额度加超额计费，没有熔断，但这套系统备份量级极小。详见 [免费额度](#免费额度)。
 
 **二次吊销报 `4094`**
 同一份授权只能吊销一次，记录里已经有吊销时间。
@@ -567,6 +791,7 @@ cron 随 `triggers.crons` 一起生效，不用单独开。想立刻确认：
 - `.vue` 的样式块按 CSS 语法写，不写 LESS 专有语法，否则 Stylelint 的 postcss-html 解析会失败。
 - 文案全部走 i18n，`zh-CN` 与 `en-US` 两份词条保持对称，不在模板里硬编码中文。
 - 改动先看 `docs/architecture.md` 的设计决策，决策有变先改文档再改代码。
+- 提交前跑 `npm run check` 与 `npm test`；CI 会再跑一遍，并做一次 `wrangler deploy --dry-run`。
 
 ## 项目文档
 

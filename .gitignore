@@ -7,6 +7,8 @@ coverage/
 # 前端 .env 是构建期公开配置（站点名、接口前缀），必须入库；其余 .env 一律忽略
 !apps/web/.env
 .dev.vars
+# 部署配置含账号私有的库 id、域名与自定义域路由，仓库只提交 wrangler.example.jsonc
+apps/api-worker/wrangler.jsonc
 *.pem
 *.db
 *.db-shm

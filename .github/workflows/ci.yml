@@ -34,5 +34,5 @@ jobs:
         run: npm run build:web
 
       - name: 构建 Worker
-        run: npx wrangler deploy --dry-run
+        run: npx wrangler deploy --dry-run --config wrangler.example.jsonc
         working-directory: apps/api-worker
