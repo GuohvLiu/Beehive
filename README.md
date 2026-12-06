@@ -9,7 +9,7 @@
 
 前端 Vue 3 + Element Plus，后端 Hono。同一套用例能跑在 Cloudflare Workers（D1）和 Node 22（`node:sqlite`）上，SQL 只写一份，换数据库只换适配器。
 
-中文名「蜂巢平台」，英文标识保持 Beehive：仓库、域名、包名都不带中文，界面上两套文案跟着语言走。
+中文名「蜂巢平台」，英文标识 Beehive。
 
 ![看板概览](docs/images/overview.png)
 
