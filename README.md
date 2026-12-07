@@ -1,4 +1,4 @@
-# 蜂巢平台 · Beehive
+# 蜂巢授权平台 · Beehive
 
 [![CI](https://github.com/GuohvLiu/beehive/actions/workflows/ci.yml/badge.svg)](https://github.com/GuohvLiu/beehive/actions/workflows/ci.yml)[![License](https://img.shields.io/badge/license-MIT-1f2329.svg)](LICENSE)[![Node](https://img.shields.io/badge/node-%E2%89%A522.12-3c873a.svg)](https://nodejs.org)[![PRs](https://img.shields.io/badge/PRs-welcome-1f2329.svg)](CONTRIBUTING.md)
 
@@ -6,7 +6,7 @@
 
 前端 Vue 3 + Element Plus，后端 Hono。同一套用例能跑在 Cloudflare Workers（D1）和 Node 22（`node:sqlite`）上，SQL 只写一份，换数据库只换适配器。
 
-中文名「蜂巢平台」，英文标识 Beehive。
+中文名「蜂巢授权平台」，英文标识 Beehive。
 
 ![看板概览](docs/images/overview.png)
 
@@ -228,7 +228,7 @@ export function readLicense(path, publicKeyPem) {
 
 ## 接入指南
 
-面向把自家软件接进蜂巢平台的开发者：怎么划分模块、代码在哪拦、哪些做法会留窟窿。
+面向把自家软件接进蜂巢授权平台的开发者：怎么划分模块、代码在哪拦、哪些做法会留窟窿。
 
 ### 三个对象
 
@@ -279,7 +279,7 @@ if (can(FEATURES.reportExport)) app.get('/report/export', exportHandler)
 | `maxDevices` | 装机数，`null` 表示不限     | 客户端上报，后台只做展示   |
 | `expiresAt`  | 到期时间，`null` 表示永久   | 客户端按时间判，服务端不管 |
 
-蜂巢平台只负责登记、签发、留痕，不参与运行期执法。上面每一行的"客户端"都是你自己的代码。
+蜂巢授权平台只负责登记、签发、留痕，不参与运行期执法。上面每一行的"客户端"都是你自己的代码。
 
 ### 注意事项
 

@@ -1,6 +1,6 @@
 const messages = {
   common: {
-    appName: '蜂巢平台',
+    appName: '蜂巢授权平台',
     loading: '加载中',
     retry: '重试',
     confirm: '确定',

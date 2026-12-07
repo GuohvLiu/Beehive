@@ -58,7 +58,7 @@
 - **D15 PWA 可安装。** `vite-plugin-pwa` 生成 manifest 与 Service Worker；`display: standalone`，图标 192/512 含 maskable。Service Worker 只预缓存静态资源，`/api` 走 NetworkOnly，离线只到壳层，不缓存业务数据。
 - **D16 密码的写法只有一处。** 哈希格式 `pbkdf2_sha256$迭代次数$盐base64$哈希base64`，实现在 `packages/core/src/auth/password.ts`；`scripts/password-hash.mjs` 引用同一份实现，供 `seed-admin.mjs`、`set-password.mjs` 打印 SQL。
 - **D17 主色定中性墨，琥珀只给 logo。** 界面主色 `#1f2329`（悬停 `#32373f`、加重 `#0f1115`），选中与悬停统一为浅灰底 + 深色文字；琥珀 `#e6a838` 只出现在蜂巢 logo 上，不进按钮、不进强调色。界面不抢内容，深浅两套主题共用一套语义变量。
-- **D18 中英两个名字各自成立。** 仓库、域名、包名、图标文件一律用英文 `Beehive`，中文名「蜂巢平台」只出现在界面与文档里。界面上的站点名统一取 i18n 的 `common.appName`（中文「蜂巢平台」、英文 `Beehive`），面包屑、登录页标题、标签页标题都从这里取，不在模板里写死任何一种语言的名字。
+- **D18 中英两个名字各自成立。** 仓库、域名、包名、图标文件一律用英文 `Beehive`，中文名「蜂巢授权平台」只出现在界面与文档里。界面上的站点名统一取 i18n 的 `common.appName`（中文「蜂巢授权平台」、英文 `Beehive`），面包屑、登录页标题、标签页标题都从这里取，不在模板里写死任何一种语言的名字。
 - **D19 账号只有两级，管理员不可在界面生成。** 角色只有 `admin` 与 `viewer`：`viewer` 能读清单、不能签发或改数据，写接口一律叠 `requireAdmin`。新建接口 `POST /api/users` 只收账号与密码，角色在用例里写死为 `viewer`，不从请求体读取，所以界面上造不出第二个管理员；`admin` 只由 `setup:local` 的种子脚本产生，这与「一个部署一个管理员」的使用方式一致。若将来要多管理员，改的是种子脚本与角色来源，不是放开入参。
 
 ## 样式体系
