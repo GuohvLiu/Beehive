@@ -127,6 +127,6 @@ export async function runScheduled(env: Bindings): Promise<void> {
 
   await notify(
     env,
-    `蜂巢平台备份失败：${outcome.message ?? "unknown error"}\n时间：${new Date(outcome.at).toISOString()}`
+    `蜂巢授权平台备份失败：${outcome.message ?? "unknown error"}\n时间：${new Date(outcome.at).toISOString()}`
   );
 }

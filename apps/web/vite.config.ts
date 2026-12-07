@@ -21,7 +21,7 @@ export default defineConfig({
       manifest: {
         name: 'Beehive',
         short_name: 'Beehive',
-        description: '蜂巢平台 · 自研软件的授权登记与签发',
+        description: '蜂巢授权平台 · 自研软件的授权登记与签发',
         lang: 'zh-CN',
         start_url: '/',
         scope: '/',

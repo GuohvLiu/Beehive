@@ -2,7 +2,7 @@
   "name": "beehive",
   "version": "1.0.0",
   "private": true,
-  "description": "蜂巢平台：自研软件的授权登记与签发，Vue 3 + Hono，数据可落 Cloudflare D1 / SQLite / MySQL",
+  "description": "蜂巢授权平台：自研软件的授权登记与签发，Vue 3 + Hono，数据可落 Cloudflare D1 / SQLite / MySQL",
   "license": "MIT",
   "author": "GuohvLiu",
   "homepage": "https://beehive.guohv.com",

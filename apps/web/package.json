@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "蜂巢平台前端：授权登记与签发",
+  "description": "蜂巢授权平台前端：授权登记与签发",
   "license": "MIT",
   "author": "GuohvLiu",
   "engines": {
