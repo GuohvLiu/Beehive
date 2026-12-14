@@ -28,15 +28,26 @@
       </RouterLink>
     </nav>
 
-    <a class="sidebar__footer__a" :href="siteConfig.blog" target="_blank">Power By Guohv</a>
+    <div class="sidebar__foot">
+      <nav class="sidebar__friends" :aria-label="t('footer.friends')">
+        <span class="sidebar__friends__label">{{ t('footer.friends') }}</span>
+        <a
+          v-for="friend in friendLinks"
+          :key="friend.url"
+          :href="friend.url"
+          target="_blank"
+          rel="noreferrer"
+          :aria-label="friend.name"
+          :data-tip="friend.name"
+        >
+          <FriendIcon :name="friend.icon" />
+        </a>
+      </nav>
 
-    <nav class="sidebar__friends">
-      <span class="sidebar__friends__label">{{ t('footer.friends') }}</span>
-      <template v-for="friend in friendLinks" :key="friend.url">
-        <span aria-hidden="true">·</span>
-        <a :href="friend.url" target="_blank" rel="noreferrer">{{ friend.name }}</a>
-      </template>
-    </nav>
+      <a class="sidebar__author" :href="siteConfig.blog" target="_blank" rel="noreferrer">
+        {{ siteConfig.poweredBy }}
+      </a>
+    </div>
   </aside>
 </template>
 
@@ -44,7 +55,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import { PanelLeft } from '@/components/icons'
+import { FriendIcon, PanelLeft } from '@/components/icons'
 import IconButton from '@/components/ui/IconButton.vue'
 import { menuItems } from '@/config/menu'
 import { friendLinks, siteConfig } from '@/config/site'
@@ -149,45 +160,98 @@ const visibleItems = computed(() =>
   font-size: 16px;
 }
 
-.sidebar__footer__a {
+/* 侧边栏底部：一排友链图标在上，署名压在下面，横排文字在这个宽度里必然折行 */
+.sidebar__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   padding-inline: 10px;
-  color: var(--bh-color-text-muted);
-  font-family: var(--bh-font-mono);
-  font-size: 12px;
-}
-
-.sidebar__footer__a:hover {
-  color: var(--bh-color-primary);
 }
 
 .sidebar__friends {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0 3px;
-  padding: 2px 10px 0;
-  color: var(--bh-color-text-muted);
-  font-family: var(--bh-font-mono);
-  font-size: 10.5px;
-  line-height: 1.6;
+  gap: 2px;
 }
 
 .sidebar__friends__label {
-  opacity: 0.6;
-}
-
-.sidebar__friends span[aria-hidden='true'] {
-  opacity: 0.4;
+  margin-right: 2px;
+  color: var(--bh-color-text-muted);
+  font-family: var(--bh-font-mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  opacity: 0.7;
 }
 
 .sidebar__friends a {
+  position: relative;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: var(--bh-radius-sm);
   color: var(--bh-color-text-muted);
-  text-decoration: none;
-  transition: color var(--bh-transition);
+  transition:
+    background-color var(--bh-transition),
+    color var(--bh-transition);
 }
 
 .sidebar__friends a:hover {
+  background-color: var(--bh-color-surface-muted);
   color: var(--bh-color-primary);
+}
+
+/* 站点名平时收起，指上去才浮出来，省下一行字的位置 */
+.sidebar__friends a::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background-color: var(--bh-color-text);
+  color: var(--bh-color-surface);
+  font-family: var(--bh-font-mono);
+  font-size: 10px;
+  line-height: 1.4;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 2px);
+  transition:
+    opacity var(--bh-transition),
+    transform var(--bh-transition);
+}
+
+.sidebar__friends a:hover::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* 第一个图标贴着侧栏左缘，居中会顶出边界，改成左对齐 */
+.sidebar__friends a:first-of-type::after {
+  left: 0;
+  transform: translate(0, 2px);
+}
+
+.sidebar__friends a:first-of-type:hover::after {
+  transform: translate(0, 0);
+}
+
+.sidebar__author {
+  color: var(--bh-color-text-muted);
+  font-family: var(--bh-font-mono);
+  font-size: 10.5px;
+  line-height: 1.5;
+  opacity: 0.7;
+  transition:
+    color var(--bh-transition),
+    opacity var(--bh-transition);
+}
+
+.sidebar__author:hover {
+  color: var(--bh-color-primary);
+  opacity: 1;
 }
 
 .sidebar--drawer {
