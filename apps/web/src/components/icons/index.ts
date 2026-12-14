@@ -20,3 +20,4 @@ export {
 } from '@element-plus/icons-vue'
 
 export { default as PanelLeft } from './PanelLeft.vue'
+export { default as FriendIcon } from './FriendIcon.vue'

@@ -40,6 +40,7 @@ declare module 'vue' {
     ElTableColumn: typeof import('element-plus/es')['ElTableColumn']
     ElTag: typeof import('element-plus/es')['ElTag']
     ElTooltip: typeof import('element-plus/es')['ElTooltip']
+    FriendIcon: typeof import('./../components/icons/FriendIcon.vue')['default']
     IconButton: typeof import('./../components/ui/IconButton.vue')['default']
     LangSwitcher: typeof import('./../components/LangSwitcher.vue')['default']
     PanelLeft: typeof import('./../components/icons/PanelLeft.vue')['default']
