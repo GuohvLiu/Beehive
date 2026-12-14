@@ -8,5 +8,5 @@ export const siteConfig = {
 export const friendLinks = [
   { name: 'HvBlog', url: 'https://blog.guohv.com' },
   { name: 'Library', url: 'https://library.guohv.com' },
-  { name: '主页', url: 'https://www.guohv.com' },
+  { name: 'Home', url: 'https://www.guohv.com' },
 ]
