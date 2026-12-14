@@ -17,6 +17,9 @@ const messages: MessageSchema = {
     collapseSidebar: 'Collapse sidebar',
     expandSidebar: 'Expand sidebar',
   },
+  footer: {
+    friends: 'Links',
+  },
   menu: {
     overview: 'Overview',
     projects: 'Projects',

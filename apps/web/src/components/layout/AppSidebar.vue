@@ -28,8 +28,15 @@
       </RouterLink>
     </nav>
 
-    <p class="sidebar__footer__p">v{{ siteConfig.version }}</p>
     <a class="sidebar__footer__a" :href="siteConfig.blog" target="_blank">Power By Guohv</a>
+
+    <nav class="sidebar__friends">
+      <span class="sidebar__friends__label">{{ t('footer.friends') }}</span>
+      <template v-for="friend in friendLinks" :key="friend.url">
+        <span aria-hidden="true">·</span>
+        <a :href="friend.url" target="_blank" rel="noreferrer">{{ friend.name }}</a>
+      </template>
+    </nav>
   </aside>
 </template>
 
@@ -40,7 +47,7 @@ import { RouterLink } from 'vue-router'
 import { PanelLeft } from '@/components/icons'
 import IconButton from '@/components/ui/IconButton.vue'
 import { menuItems } from '@/config/menu'
-import { siteConfig } from '@/config/site'
+import { friendLinks, siteConfig } from '@/config/site'
 import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()
@@ -142,7 +149,6 @@ const visibleItems = computed(() =>
   font-size: 16px;
 }
 
-.sidebar__footer__p,
 .sidebar__footer__a {
   padding-inline: 10px;
   color: var(--bh-color-text-muted);
@@ -151,6 +157,36 @@ const visibleItems = computed(() =>
 }
 
 .sidebar__footer__a:hover {
+  color: var(--bh-color-primary);
+}
+
+.sidebar__friends {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 3px;
+  padding: 2px 10px 0;
+  color: var(--bh-color-text-muted);
+  font-family: var(--bh-font-mono);
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+
+.sidebar__friends__label {
+  opacity: 0.6;
+}
+
+.sidebar__friends span[aria-hidden='true'] {
+  opacity: 0.4;
+}
+
+.sidebar__friends a {
+  color: var(--bh-color-text-muted);
+  text-decoration: none;
+  transition: color var(--bh-transition);
+}
+
+.sidebar__friends a:hover {
   color: var(--bh-color-primary);
 }
 
