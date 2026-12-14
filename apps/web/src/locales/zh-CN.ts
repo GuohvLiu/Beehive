@@ -15,6 +15,9 @@ const messages = {
     collapseSidebar: '收起侧边栏',
     expandSidebar: '展开侧边栏',
   },
+  footer: {
+    friends: '友链',
+  },
   menu: {
     overview: '看板概览',
     projects: '项目管理',
