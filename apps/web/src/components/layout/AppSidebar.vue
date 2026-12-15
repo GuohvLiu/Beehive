@@ -30,7 +30,6 @@
 
     <div class="sidebar__foot">
       <nav class="sidebar__friends" :aria-label="t('footer.friends')">
-        <span class="sidebar__friends__label">{{ t('footer.friends') }}</span>
         <a
           v-for="friend in friendLinks"
           :key="friend.url"
@@ -43,10 +42,6 @@
           <FriendIcon :name="friend.icon" />
         </a>
       </nav>
-
-      <a class="sidebar__author" :href="siteConfig.blog" target="_blank" rel="noreferrer">
-        {{ siteConfig.poweredBy }}
-      </a>
     </div>
   </aside>
 </template>
@@ -58,7 +53,7 @@ import { RouterLink } from 'vue-router'
 import { FriendIcon, PanelLeft } from '@/components/icons'
 import IconButton from '@/components/ui/IconButton.vue'
 import { menuItems } from '@/config/menu'
-import { friendLinks, siteConfig } from '@/config/site'
+import { friendLinks } from '@/config/site'
 import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()
@@ -174,15 +169,6 @@ const visibleItems = computed(() =>
   gap: 2px;
 }
 
-.sidebar__friends__label {
-  margin-right: 2px;
-  color: var(--bh-color-text-muted);
-  font-family: var(--bh-font-mono);
-  font-size: 10.5px;
-  line-height: 1.5;
-  opacity: 0.7;
-}
-
 .sidebar__friends a {
   position: relative;
   display: grid;
@@ -236,22 +222,6 @@ const visibleItems = computed(() =>
 
 .sidebar__friends a:first-of-type:hover::after {
   transform: translate(0, 0);
-}
-
-.sidebar__author {
-  color: var(--bh-color-text-muted);
-  font-family: var(--bh-font-mono);
-  font-size: 10.5px;
-  line-height: 1.5;
-  opacity: 0.7;
-  transition:
-    color var(--bh-transition),
-    opacity var(--bh-transition);
-}
-
-.sidebar__author:hover {
-  color: var(--bh-color-primary);
-  opacity: 1;
 }
 
 .sidebar--drawer {

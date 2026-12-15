@@ -17,6 +17,7 @@ const messages: MessageSchema = {
     collapseSidebar: 'Collapse sidebar',
     expandSidebar: 'Expand sidebar',
   },
+  /* 只给侧边栏那组图标当无障碍名称，界面上不显示 */
   footer: {
     friends: 'Links',
   },
