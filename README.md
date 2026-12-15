@@ -492,7 +492,7 @@ D1 和 Worker 是两件独立的事：**D1 先建好并建表，Worker 才连得
 [部署导览](#部署导览)里十条的第 1 步。克隆完、`npm install` 跑过之后，把模板复制成自己的一份：
 
 ```powershell
-cd F:\CodingMan\Beehive
+cd F:\CodingMan\beehive
 Copy-Item apps/api-worker/wrangler.example.jsonc apps/api-worker/wrangler.jsonc
 ```
 
@@ -604,7 +604,7 @@ npx wrangler secret list
 先把前端构建出来，再发布 Worker。前端必须先有产物，Worker 的 `assets` 指向 `../web/dist`，目录是空的会部署失败或者发出去一个白页。
 
 ```powershell
-cd F:\CodingMan\Beehive
+cd F:\CodingMan\beehive
 npm run build:web
 cd apps/api-worker
 npx wrangler deploy
@@ -972,7 +972,7 @@ npx wrangler d1 create beehive-v2
 把新的 `database_id` 换进 `wrangler.jsonc`（`database_name` 也可以一起改成 `beehive-v2`），然后走一遍 [建库建表](#建库建表) 与 [建立账号](#建立账号)。Secret 不用动，密钥还是那一对。最后：
 
 ```powershell
-cd F:\CodingMan\Beehive
+cd F:\CodingMan\beehive
 npm run build:web
 cd apps/api-worker
 npx wrangler deploy
