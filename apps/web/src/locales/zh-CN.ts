@@ -15,6 +15,7 @@ const messages = {
     collapseSidebar: '收起侧边栏',
     expandSidebar: '展开侧边栏',
   },
+  /* 只给侧边栏那组图标当无障碍名称，界面上不显示 */
   footer: {
     friends: '友链',
   },
