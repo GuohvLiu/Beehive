@@ -155,7 +155,7 @@ const visibleItems = computed(() =>
   font-size: 16px;
 }
 
-/* 底部只留一排友链图标；左边 5px 是让 26px 的点击区居中后，图标压在菜单图标的同一条竖线上 */
+/* 底部只留一排站点图标；左边 5px 是让 26px 的点击区居中后，图标压在菜单图标的同一条竖线上 */
 .sidebar__foot {
   padding-inline: 5px 10px;
 }

@@ -17,7 +17,7 @@ const messages = {
   },
   /* 只给侧边栏那组图标当无障碍名称，界面上不显示 */
   footer: {
-    friends: '友链',
+    friends: '相关站点',
   },
   menu: {
     overview: '看板概览',
