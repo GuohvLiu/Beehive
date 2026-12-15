@@ -155,12 +155,9 @@ const visibleItems = computed(() =>
   font-size: 16px;
 }
 
-/* 侧边栏底部：一排友链图标在上，署名压在下面，横排文字在这个宽度里必然折行 */
+/* 底部只留一排友链图标；左边 5px 是让 26px 的点击区居中后，图标压在菜单图标的同一条竖线上 */
 .sidebar__foot {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-inline: 10px;
+  padding-inline: 5px 10px;
 }
 
 .sidebar__friends {
