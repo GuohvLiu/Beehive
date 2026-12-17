@@ -36,3 +36,53 @@ jobs:
       - name: 构建 Worker
         run: npx wrangler deploy --dry-run --config wrangler.example.jsonc
         working-directory: apps/api-worker
+
+  ready:
+    name: 看凭据齐不齐
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.flag.outputs.deploy }}
+    steps:
+      # 仓库还没配令牌时先跳过发布，别让 main 一路飘红
+      - id: flag
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            echo "deploy=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=no" >> "$GITHUB_OUTPUT"
+            echo "::notice::仓库还没配 CLOUDFLARE_API_TOKEN，这次只跑检查，不发布"
+          fi
+
+  deploy:
+    name: 发布到 Cloudflare
+    needs: [check, ready]
+    if: needs.ready.outputs.deploy == 'yes' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 构建前端
+        run: npm run build:web
+
+      # 真实配置不进仓库，这里拿模板拼一份，库 id 从仓库变量取
+      - name: 生成部署配置
+        env:
+          BEEHIVE_D1_ID: ${{ vars.BEEHIVE_D1_ID }}
+        run: node scripts/ci-wrangler.mjs
+
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          working-directory: apps/api-worker
+          command: deploy

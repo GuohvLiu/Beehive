@@ -44,6 +44,7 @@
 - [环境变量](#环境变量)
 - [数据落点](#数据落点)
 - [部署导览](#部署导览)
+- [自动发布](#自动发布)
 - [全新部署](#全新部署)
 - [密钥备份](#密钥备份)
 - [重置重来](#重置重来)
@@ -473,6 +474,54 @@ D1 和 Worker 是两件独立的事：**D1 先建好并建表，Worker 才连得
 因为客户端认的是内置公钥，换钥之后老 `.lic` 在新版客户端里验不过，历史上发出去的授权等于全部作废。
 
 所以私钥最好提前留一份底：具体怎么备份、丢了怎么还原，见 [密钥备份](#密钥备份)。那不是必做项，不备份也能正常签发，只是遇上「本地删了、Worker 也没了」就只能走换钥这条路。
+
+## 自动发布
+
+推 `main` 之后不用再手敲 `wrangler deploy`：Actions 先把类型检查、测试、构建跑完，全过了才把 Worker 发上去。`develop` 和 PR 只跑检查，不碰线上。
+
+### 一次性配置
+
+发布要用到两条 Secret、一条变量，全在网页上点，不用装别的东西。
+
+**1. 建一枚部署令牌**（Cloudflare 控制台）
+
+右上角头像 → **My Profile** → 左侧 **API Tokens** → **Create Token** → 最下面 **Create Custom Token**，填：
+
+| 项             | 值                                                                                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Token name     | `beehive-deploy`                                                                                                          |
+| Permissions    | Account · Workers Scripts · Edit<br>Account · Account Settings · Read<br>Zone · Workers Routes · Edit                     |
+| Account Resources | Include · 你自己的账号                                                                                                 |
+| Zone Resources | Include · guohv.com                                                                                                       |
+
+点 **Continue to summary** → **Create Token**，弹出的那串值只显示一次，先存到记事本。
+
+**2. 记下 Account ID**
+
+控制台首页右栏，或 `npx wrangler whoami` 打出来的那串十六进制。
+
+**3. 填进 GitHub 仓库**
+
+仓库页 → **Settings** → 左侧 **Secrets and variables** → **Actions**：
+
+- **Secrets** 页签 → **New repository secret**，加两条：`CLOUDFLARE_API_TOKEN`（第 1 步那串）、`CLOUDFLARE_ACCOUNT_ID`（第 2 步那串）
+- **Variables** 页签 → **New repository variable**，加一条：`BEEHIVE_D1_ID`，值是 [建库建表](#建库建表) 里 `d1 create` 返回的库 id
+
+每个仓库各配一份，Secret 不能跨仓库共享。
+
+### 之后怎么发
+
+改完推 `main`，Actions 里依次是 `类型检查与构建` → `看凭据齐不齐` → `发布到 Cloudflare`。前面没过就不发；`develop` 与 PR 只走到检查就停。
+
+令牌还没配的时候，`看凭据齐不齐` 会留一条提示然后跳过发布，`main` 不会飘红。本地 `npx wrangler deploy` 照旧能用，两条路不冲突。
+
+发布用的 `wrangler.jsonc` 不入库，由 `scripts/ci-wrangler.mjs` 拿 `wrangler.example.jsonc` 现场拼一份，库 id 从上面那条变量取。想在本机看一眼拼出来是什么样：
+
+```powershell
+cd F:\CodingMan\beehive
+$env:BEEHIVE_D1_ID = "建库时返回的 id"
+node scripts/ci-wrangler.mjs "$env:TEMP\wrangler.check.jsonc"
+```
 
 ## 全新部署
 
