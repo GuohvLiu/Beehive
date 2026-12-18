@@ -490,7 +490,7 @@ D1 和 Worker 是两件独立的事：**D1 先建好并建表，Worker 才连得
 | 项             | 值                                                                                                                        |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | Token name     | `beehive-deploy`                                                                                                          |
-| Permissions    | Account · Workers Scripts · Edit<br>Account · Account Settings · Read<br>Zone · Workers Routes · Edit                     |
+| Permissions    | Account · Workers Scripts · Edit<br>Account · Account Settings · Read<br>Zone · Workers Routes · Edit<br>Zone · Zone · Read |
 | Account Resources | Include · 你自己的账号                                                                                                 |
 | Zone Resources | Include · guohv.com                                                                                                       |
 
