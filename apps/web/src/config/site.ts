@@ -3,6 +3,6 @@ export const friendLinks = [
   { name: 'blog', url: 'https://blog.guohv.com', icon: 'blog' },
   { name: 'library', url: 'https://library.guohv.com', icon: 'book' },
   { name: 'omni pdf', url: 'https://omni.guohv.com', icon: 'pdf' },
-  { name: 'snap turtle', url: 'https://snap.guohv.com', icon: 'turtle' },
+  { name: 'turtle', url: 'https://turtle.guohv.com', icon: 'turtle' },
   { name: 'home', url: 'https://www.guohv.com', icon: 'home' },
 ] as const
